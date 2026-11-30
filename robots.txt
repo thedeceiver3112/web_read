@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /admin-analytics.html
+Disallow: /admin-banners.html
 
 Sitemap: https://www.thedeceiver.site/sitemap.xml

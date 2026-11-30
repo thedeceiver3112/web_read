@@ -16,4 +16,7 @@ return [
     'online_story_provider' => 'truyenfull',
     // Usually blank on cPanel. Set only when PHP needs a custom CA bundle.
     'online_story_ca_bundle' => '',
+    // Where the banner admin stores its JSON and uploaded images. Blank = /home/CPANEL_USER/web_read_data
+    // (outside public_html, so deploys never overwrite it). Accounts in analytics_admin_emails can edit banners.
+    'affiliate_data_dir' => '',
 ];

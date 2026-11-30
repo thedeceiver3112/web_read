@@ -176,7 +176,92 @@ class StealthHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(data_bytes)
         return True
 
+    def _handle_local_affiliate_mock(self, path):
+        # Local stand-in for api/affiliate.php so admin-banners.html works with --mock-auth.
+        import secrets
+        from email import policy
+        from email.parser import BytesParser
+        data_dir = os.path.join(DIRECTORY, "output", "mock-affiliate")
+        store = os.path.join(data_dir, "affiliate-banners.json")
+        image_dir = os.path.join(data_dir, "images")
+
+        def load():
+            if os.path.isfile(store):
+                with open(store, "r", encoding="utf-8") as handle:
+                    return json.load(handle)
+            return {"banners": [], "updatedAt": "", "updatedBy": ""}
+
+        image_match = re.fullmatch(r"/api/affiliate/image/([a-f0-9]{32}\.(?:jpg|png|webp|gif))", path)
+        if image_match and self.command == 'GET':
+            file_path = os.path.join(image_dir, image_match.group(1))
+            if not os.path.isfile(file_path):
+                self.send_error(404)
+                return True
+            with open(file_path, "rb") as handle:
+                data_bytes = handle.read()
+            ext = image_match.group(1).rsplit(".", 1)[1]
+            self.send_response(200)
+            self.send_header('Content-Type', {"jpg": "image/jpeg"}.get(ext, f"image/{ext}"))
+            self.send_header('Content-Length', str(len(data_bytes)))
+            self.end_headers()
+            self.wfile.write(data_bytes)
+            return True
+        if path == '/api/affiliate/banners' and self.command == 'GET':
+            banners = [b for b in load()["banners"] if b.get("enabled", True)]
+            return self._send_mock_json({"banners": banners})
+        if not path.startswith('/api/admin/affiliate/'):
+            return False
+
+        slots = {"sidebar": "Cột phải trang chủ", "footer": "Cuối trang chủ", "rail": "Cột trái (chỉ màn hình rất rộng)"}
+        if path == '/api/admin/affiliate/banners' and self.command == 'GET':
+            return self._send_mock_json({"ok": True, "slots": slots, **load()})
+        content_length = int(self.headers.get('Content-Length', 0) or 0)
+        body = self.rfile.read(content_length) if content_length else b''
+        if self.headers.get('X-CSRF-Token', '') != LOCAL_MOCK_CSRF:
+            return self._send_mock_json({"error": "CSRF token không hợp lệ"}, 403)
+        if path == '/api/admin/affiliate/banners' and self.command == 'PUT':
+            payload = json.loads(body or b'{}')
+            current = load()
+            if payload.get("baseUpdatedAt", "") != current["updatedAt"]:
+                return self._send_mock_json({"error": "Dữ liệu đã được sửa ở tab/máy khác. Tải lại trang rồi sửa lại nhé."}, 409)
+            for banner in payload.get("banners", []):
+                if not str(banner.get("href", "")).startswith("https://"):
+                    return self._send_mock_json({"error": "Link phải bắt đầu bằng https://"}, 400)
+            import datetime
+            saved = {
+                "banners": payload.get("banners", []),
+                "updatedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") + "#" + secrets.token_hex(3),
+                "updatedBy": "local.dev@example.test",
+            }
+            os.makedirs(data_dir, exist_ok=True)
+            with open(store, "w", encoding="utf-8") as handle:
+                json.dump(saved, handle, ensure_ascii=False, indent=2)
+            return self._send_mock_json({"ok": True, "slots": slots, **saved})
+        if path == '/api/admin/affiliate/image' and self.command == 'POST':
+            message = BytesParser(policy=policy.default).parsebytes(
+                b"Content-Type: " + self.headers.get('Content-Type', '').encode() + b"\r\n\r\n" + body)
+            for part in message.iter_parts():
+                if part.get_param('name', header='content-disposition') != 'image':
+                    continue
+                data_bytes = part.get_payload(decode=True) or b''
+                ext = {b"\x89PNG": "png", b"\xff\xd8\xff": "jpg", b"GIF8": "gif"}
+                kind = next((v for k, v in ext.items() if data_bytes.startswith(k)), None)
+                if data_bytes[:4] == b"RIFF" and data_bytes[8:12] == b"WEBP":
+                    kind = "webp"
+                if not kind:
+                    return self._send_mock_json({"error": "Chỉ nhận ảnh JPG, PNG, WebP hoặc GIF"}, 400)
+                name = f"{secrets.token_hex(16)}.{kind}"
+                os.makedirs(image_dir, exist_ok=True)
+                with open(os.path.join(image_dir, name), "wb") as handle:
+                    handle.write(data_bytes)
+                return self._send_mock_json({"ok": True, "url": f"/api/affiliate/image/{name}"}, 201)
+            return self._send_mock_json({"error": "Chưa nhận được file ảnh"}, 400)
+        return self._send_mock_json({"error": "API không tồn tại"}, 404)
+
     def _handle_local_auth_mock(self, path):
+        if (path.startswith('/api/affiliate/') or path.startswith('/api/admin/affiliate/')) \
+                and self._handle_local_affiliate_mock(path):
+            return True
         if path == '/api/auth/status' and self.command == 'GET':
             return self._send_mock_json({
                 "enabled": True,

@@ -10,6 +10,7 @@ const STORY_PROXY_RATE_LIMIT = 120;
 const DEFAULT_ANALYTICS_ADMIN_EMAILS = ['nguyentranhaiphong2@gmail.com'];
 
 require_once __DIR__ . '/xtruyen.php';
+require_once __DIR__ . '/affiliate.php';
 
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
@@ -1221,6 +1222,9 @@ try {
     if (strpos($path, '/api/online-story/') === 0) {
         handle_online_story_proxy($config, $path, $method);
     }
+    if (strpos($path, '/api/affiliate/') === 0) {
+        handle_affiliate_public($config, $path, $method);
+    }
     if ($path === '/api/auth/status' && $method === 'GET') {
         if (!configured($config)) json_response(200, ['enabled' => false, 'authenticated' => false]);
         $session = current_session($config);
@@ -1268,6 +1272,7 @@ try {
     }
     $session = current_session($config);
     if (!$session) json_response(401, ['error' => 'Chưa đăng nhập']);
+    handle_affiliate_admin($config, $session, $path, $method);
     if ($path === '/api/admin/analytics' && $method === 'GET') {
         require_analytics_admin($config, $session);
         $days = (int)($_GET['range'] ?? 30);

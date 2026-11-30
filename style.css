@@ -22377,90 +22377,49 @@ body.theme-zalo .zalo-info-sidebar {
   }
 }
 
-/* Homepage advertisement: reserve space and isolate third-party scripts. */
-.portal-col-donate { container-type: inline-size; }
-.portal-ad-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin-top: 20px;
-  min-height: 274px;
-}
-.portal-ad-label { color: #64748b; font-size: 11px; line-height: 16px; }
-.portal-ad-frame { display: block; width: 300px; height: 250px; border: 0; flex: none; }
-@container (max-width: 299px) {
-  .portal-ad-slot { display: none; }
-}
 
-.portal-ad-leaderboard {
+/* First-party affiliate banners: no external ad scripts or frames. */
+.affiliate-slot[hidden] { display: none !important; }
+.affiliate-slot-sidebar { margin-top: 20px; }
+.affiliate-slot-footer { width: min(1492px, calc(100% - 48px)); margin: 0 auto 24px; }
+.affiliate-slot-rail { display: none; }
+.affiliate-banner {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  margin: 0 0 24px;
-  min-height: 114px;
-}
-.portal-ad-leaderboard iframe { display: block; width: 728px; height: 90px; border: 0; }
-.portal-ad-native {
-  width: min(1400px, calc(100% - 48px));
-  margin: 24px auto;
-  min-height: 180px;
-  text-align: center;
+  gap: 16px;
+  padding: 20px;
+  box-sizing: border-box;
+  border: 1px solid #ecd3c9;
+  border-top: 3px solid #ee4d2d;
+  border-radius: 8px;
+  background: #fffaf7;
+  color: #292524;
+  text-decoration: none;
   overflow-wrap: anywhere;
 }
-.portal-ad-native > .portal-ad-label { display: block; margin-bottom: 12px; }
-@media (max-width: 799px) {
-  .portal-ad-leaderboard { display: none; }
-}
-
-/* Keep the sponsor rail entirely in the unused desktop gutter. */
-.portal-container { position: relative; }
-.portal-smartlink-rail { display: none; }
+.affiliate-banner-label { font-size: 10px; letter-spacing: 1px; color: #78716c; }
+.affiliate-banner-image { display: block; width: 100%; height: auto; max-height: 320px; object-fit: contain; }
+.affiliate-banner-title { font-size: 22px; line-height: 1.4; }
+.affiliate-banner-description { font-size: 13px; line-height: 1.7; color: #57534e; }
+.affiliate-banner-cta { padding: 11px 14px; background: #c7351b; border-radius: 6px; color: white; font-size: 13px; font-weight: 650; text-align: center; }
+.affiliate-banner-note { color: #78716c; font-size: 11px; line-height: 1.5; }
+.affiliate-banner:hover { border-color: #c7351b; }
+.affiliate-banner:focus-visible { outline: 3px solid #c7351b; outline-offset: 4px; }
+.affiliate-slot-footer .affiliate-banner { align-items: center; text-align: center; }
 @media (min-width: 1880px) and (min-height: 720px) {
-  .portal-smartlink-rail {
+  .affiliate-slot-rail {
     display: block;
     position: fixed;
     left: max(8px, calc((100% - 1540px) / 2 - 164px));
     top: clamp(96px, 13vh, 132px);
     width: 160px;
   }
+  .affiliate-slot-rail .affiliate-banner {
+    min-height: 480px;
+    max-height: calc(100dvh - clamp(96px, 13vh, 132px) - 16px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 20px 14px;
+  }
+  .affiliate-slot-rail .affiliate-banner-cta { margin-top: auto; }
 }
-.portal-smartlink-banner {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 22px;
-  min-height: 600px;
-  padding: 24px 14px;
-  border: 1px solid #bae6fd;
-  border-radius: 16px;
-  background: #f0f9ff;
-  color: #0c4a6e;
-  text-align: center;
-  text-decoration: none;
-}
-.portal-smartlink-label { font-size: 10px; letter-spacing: 1.5px; color: #64748b; }
-.portal-smartlink-art { width: 120px; height: 150px; margin-top: 10px; flex: none; }
-.portal-smartlink-banner strong { font-size: 22px; line-height: 1.4; font-weight: 750; }
-.portal-smartlink-note { font-size: 12px; line-height: 1.7; color: #475569; }
-.portal-smartlink-cta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  width: 100%;
-  padding: 11px 4px;
-  border-radius: 8px;
-  background: #0369a1;
-  color: white;
-  font-size: 12px;
-  font-weight: 650;
-  margin-top: auto;
-}
-.portal-smartlink-tab-note { font-size: 10px; line-height: 1.5; color: #64748b; }
-.portal-smartlink-banner:hover { border-color: #0284c7; background: #e0f2fe; }
-.portal-smartlink-banner:focus-visible { outline: 3px solid #0284c7; outline-offset: 4px; }
-
-.portal-ad-native-frame { display: block; width: 100%; height: 320px; border: 0; background: transparent; }

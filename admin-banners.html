@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Quản lý banner The Deceiver</title>
+  <link rel="stylesheet" href="/css/admin-analytics.css?v=20261130-shopee-1">
+  <link rel="stylesheet" href="/css/admin-banners.css?v=20261130-shopee-1">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <p class="eyebrow">THE DECEIVER</p>
+      <h1>Banner &amp; link Shopee</h1>
+    </div>
+    <div class="topbar-actions">
+      <span id="admin-user" class="admin-user"></span>
+      <a class="button secondary" href="/admin-analytics.html">Thống kê</a>
+      <a class="button secondary" href="/" target="_blank" rel="noopener">Xem trang chủ ↗</a>
+    </div>
+  </header>
+
+  <main class="dashboard-shell">
+    <section id="access-state" class="access-state" aria-live="polite">
+      <h2 id="access-title">Đang kiểm tra quyền truy cập</h2>
+      <p id="access-message">Vui lòng chờ...</p>
+      <a id="login-link" class="button primary hidden" href="/api/auth/google/start?return=%2Fadmin-banners.html">Đăng nhập Google</a>
+    </section>
+
+    <div id="manager" class="hidden">
+      <div class="control-row">
+        <div class="slot-filter" role="group" aria-label="Lọc theo vị trí" id="slot-filter"></div>
+        <div class="control-actions">
+          <span id="save-status" class="generated-at" aria-live="polite"></span>
+          <button id="add-button" type="button" class="button secondary">+ Thêm banner</button>
+          <button id="save-button" type="button" class="button primary" disabled>Lưu thay đổi</button>
+        </div>
+      </div>
+
+      <div class="banner-layout">
+        <section class="banner-list-wrap" aria-label="Danh sách banner">
+          <ol id="banner-list" class="banner-list"></ol>
+          <p id="empty-list" class="empty-list hidden">Chưa có banner nào ở đây. Bấm “+ Thêm banner” để tạo.</p>
+        </section>
+
+        <section id="editor" class="editor hidden" aria-label="Sửa banner">
+          <div class="editor-head">
+            <h2 id="editor-title">Sửa banner</h2>
+            <label class="switch"><input id="f-enabled" type="checkbox"> <span>Đang bật</span></label>
+          </div>
+
+          <label class="field">
+            <span>Link affiliate Shopee <b>*</b></span>
+            <div class="field-row">
+              <input id="f-href" type="url" inputmode="url" placeholder="https://s.shopee.vn/..." required>
+              <a id="f-href-test" class="button secondary" href="#" target="_blank" rel="noopener noreferrer">Mở thử ↗</a>
+            </div>
+            <small id="f-href-hint" class="hint">Dán link rút gọn từ Shopee Affiliate (s.shopee.vn/…) hoặc link sản phẩm có gắn mã.</small>
+          </label>
+
+          <label class="field">
+            <span>Vị trí hiển thị</span>
+            <select id="f-slot"></select>
+          </label>
+
+          <div class="field">
+            <span>Ảnh banner</span>
+            <div class="image-box">
+              <div id="image-current" class="image-current"><span>Chưa có ảnh</span></div>
+              <div class="image-actions">
+                <label class="button secondary file-button">Chọn ảnh từ máy…<input id="f-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label>
+                <button id="image-remove" type="button" class="button secondary">Bỏ ảnh</button>
+              </div>
+              <label class="field compact">
+                <span>…hoặc dán link ảnh (https://)</span>
+                <input id="f-image" type="url" placeholder="https://…/anh.jpg">
+              </label>
+            </div>
+
+            <div id="cropper" class="cropper hidden">
+              <div class="cropper-controls">
+                <label>Khung cắt
+                  <select id="crop-ratio">
+                    <option value="0">Giữ nguyên</option>
+                    <option value="1.7778">Ngang 16:9 (cột phải)</option>
+                    <option value="4">Ngang dài 4:1 (cuối trang)</option>
+                    <option value="1">Vuông 1:1</option>
+                    <option value="0.3333">Dọc 1:3 (cột trái)</option>
+                  </select>
+                </label>
+                <label>Dịch khung <input id="crop-offset" type="range" min="0" max="100" value="50"></label>
+                <label>Thu phóng <input id="crop-zoom" type="range" min="100" max="300" value="100"></label>
+                <label>Độ sáng <input id="crop-bright" type="range" min="70" max="130" value="100"></label>
+              </div>
+              <canvas id="crop-canvas" class="crop-canvas" aria-label="Xem trước ảnh sau khi cắt"></canvas>
+              <div class="cropper-actions">
+                <span id="crop-info" class="hint"></span>
+                <button id="crop-cancel" type="button" class="button secondary">Hủy</button>
+                <button id="crop-use" type="button" class="button primary">Dùng ảnh này</button>
+              </div>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>Tiêu đề</span>
+            <input id="f-title" type="text" maxlength="120" placeholder="VD: Bộ sách Harry Potter giảm 40%">
+          </label>
+          <label class="field">
+            <span>Mô tả ngắn</span>
+            <textarea id="f-description" maxlength="300" rows="2" placeholder="1–2 câu giới thiệu sản phẩm"></textarea>
+          </label>
+          <label class="field">
+            <span>Chữ trên nút</span>
+            <input id="f-button" type="text" maxlength="40" placeholder="Xem trên Shopee ↗">
+          </label>
+          <div class="field-pair">
+            <label class="field"><span>Bắt đầu hiện từ</span><input id="f-start" type="date"></label>
+            <label class="field"><span>Ẩn sau ngày</span><input id="f-end" type="date"></label>
+          </div>
+          <label class="field">
+            <span>Ghi chú riêng (khách không thấy)</span>
+            <input id="f-note" type="text" maxlength="200" placeholder="VD: mã chiến dịch 11.11">
+          </label>
+
+          <div class="preview-wrap">
+            <p class="eyebrow">XEM TRƯỚC</p>
+            <div id="preview" class="preview"></div>
+          </div>
+
+          <div class="editor-foot">
+            <button id="delete-button" type="button" class="button danger">Xóa banner</button>
+            <button id="duplicate-button" type="button" class="button secondary">Nhân bản</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="/admin-banners.js?v=20261130-shopee-1" defer></script>
+</body>
+</html>
