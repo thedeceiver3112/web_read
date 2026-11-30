@@ -36,14 +36,17 @@
     .then(data => (Array.isArray(data?.banners) ? data : null))
     .catch(() => null);
 
-  const render = (slot, banner) => {
+  // Slots that show every banner side by side instead of one at random.
+  const MULTI_SLOTS = { footer: 8 };
+
+  const buildCard = (banner, compact) => {
     const link = document.createElement('a');
-    link.className = 'affiliate-banner';
+    link.className = compact ? 'affiliate-banner affiliate-card' : 'affiliate-banner';
     link.href = banner.safeHref;
     link.target = '_blank';
     link.rel = 'sponsored noopener noreferrer';
     link.dataset.bannerId = typeof banner.id === 'string' ? banner.id : '';
-    link.append(text('span', 'affiliate-banner-label', 'TIẾP THỊ LIÊN KẾT'));
+    if (!compact) link.append(text('span', 'affiliate-banner-label', 'TIẾP THỊ LIÊN KẾT'));
     let hasImage = false;
     if (typeof banner.image === 'string' && banner.image) {
       const imageUrl = imageLink(banner.image);
@@ -66,8 +69,24 @@
     if (title) link.append(text('strong', 'affiliate-banner-title', title));
     if (description) link.append(text('span', 'affiliate-banner-description', description));
     link.append(text('span', 'affiliate-banner-cta', banner.buttonText || 'Xem trên Shopee ↗'));
-    link.append(text('small', 'affiliate-banner-note', 'Mở Shopee trong tab mới'));
-    slot.replaceChildren(link);
+    if (!compact) link.append(text('small', 'affiliate-banner-note', 'Mở Shopee trong tab mới'));
+    return link;
+  };
+
+  const render = (slot, banner) => {
+    slot.replaceChildren(buildCard(banner, false));
+    slot.hidden = false;
+  };
+
+  const renderGrid = (slot, list) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'affiliate-grid';
+    wrap.append(text('span', 'affiliate-banner-label', 'TIẾP THỊ LIÊN KẾT'));
+    const items = document.createElement('div');
+    items.className = 'affiliate-grid-items';
+    items.append(...list.map(banner => buildCard(banner, true)));
+    wrap.append(items, text('small', 'affiliate-banner-note', 'Các liên kết mở Shopee trong tab mới'));
+    slot.replaceChildren(wrap);
     slot.hidden = false;
   };
 
@@ -83,9 +102,11 @@
         if (!bySlot.has(banner.slot)) bySlot.set(banner.slot, []);
         bySlot.get(banner.slot).push({ ...banner, safeHref });
       }
-      // Several banners in one slot rotate: each page view shows one at random.
+      // Footer shows all its banners in admin order; other slots rotate one at random per page view.
       for (const [slotName, list] of bySlot) {
-        render(slots.get(slotName), list[Math.floor(Math.random() * list.length)]);
+        const limit = MULTI_SLOTS[slotName];
+        if (limit && list.length > 1) renderGrid(slots.get(slotName), list.slice(0, limit));
+        else render(slots.get(slotName), list[Math.floor(Math.random() * list.length)]);
       }
     })
     .catch(() => { /* Missing configuration must not affect reading. */ });

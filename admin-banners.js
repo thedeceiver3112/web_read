@@ -23,7 +23,7 @@ const el = {
   enabled: $('f-enabled'), href: $('f-href'), hrefTest: $('f-href-test'), hrefHint: $('f-href-hint'), slot: $('f-slot'),
   imageCurrent: $('image-current'), file: $('f-file'), imageRemove: $('image-remove'), image: $('f-image'),
   title: $('f-title'), description: $('f-description'), button: $('f-button'), start: $('f-start'), end: $('f-end'), note: $('f-note'),
-  preview: $('preview'), remove: $('delete-button'), duplicate: $('duplicate-button'),
+  slotHint: $('f-slot-hint'), preview: $('preview'), remove: $('delete-button'), duplicate: $('duplicate-button'),
   cropper: $('cropper'), cropRatio: $('crop-ratio'), cropOffset: $('crop-offset'), cropZoom: $('crop-zoom'), cropBright: $('crop-bright'),
   cropCanvas: $('crop-canvas'), cropInfo: $('crop-info'), cropCancel: $('crop-cancel'), cropUse: $('crop-use')
 };
@@ -201,6 +201,12 @@ function renderEditor() {
   el.enabled.checked = banner.enabled;
   if (document.activeElement !== el.href) el.href.value = banner.href;
   el.slot.value = banner.slot;
+  const footerCount = state.banners.filter(b => b.slot === 'footer' && b.enabled).length;
+  el.slotHint.textContent = {
+    footer: `Cuối trang hiện tất cả banner đang bật thành các thẻ nhỏ cạnh nhau, theo thứ tự trong danh sách (tối đa 8, hiện có ${footerCount}). Ảnh nên ngang 4:3.`,
+    sidebar: 'Nhiều banner ở cột phải thì mỗi lần tải trang hiện ngẫu nhiên 1 cái.',
+    rail: 'Cột trái chỉ hiện trên màn hình rất rộng (từ 1880px). Nhiều banner thì hiện ngẫu nhiên 1 cái.'
+  }[banner.slot] || '';
   if (document.activeElement !== el.image) el.image.value = banner.image.startsWith('/api/') ? '' : banner.image;
   for (const [input, key] of [[el.title, 'title'], [el.description, 'description'], [el.button, 'buttonText'], [el.start, 'startAt'], [el.end, 'endAt'], [el.note, 'note']]) {
     if (document.activeElement !== input) input.value = banner[key] || '';
@@ -238,11 +244,11 @@ function renderEditor() {
   renderPreview(banner);
 }
 
-function renderPreview(banner) {
+function previewCard(banner, compact) {
   const card = document.createElement('div');
-  card.className = `affiliate-banner preview-${banner.slot}`;
+  card.className = compact ? 'affiliate-banner affiliate-card' : 'affiliate-banner';
   const add = (tag, cls, text) => { const node = document.createElement(tag); node.className = cls; node.textContent = text; card.append(node); };
-  add('span', 'affiliate-banner-label', 'TIẾP THỊ LIÊN KẾT');
+  if (!compact) add('span', 'affiliate-banner-label', 'TIẾP THỊ LIÊN KẾT');
   if (banner.image) {
     const img = document.createElement('img');
     img.className = 'affiliate-banner-image';
@@ -256,9 +262,32 @@ function renderPreview(banner) {
   if (title) add('strong', 'affiliate-banner-title', title);
   if (description) add('span', 'affiliate-banner-description', description);
   add('span', 'affiliate-banner-cta', banner.buttonText || 'Xem trên Shopee ↗');
-  add('small', 'affiliate-banner-note', 'Mở Shopee trong tab mới');
+  if (!compact) add('small', 'affiliate-banner-note', 'Mở Shopee trong tab mới');
+  return card;
+}
+
+function renderPreview(banner) {
   el.preview.className = `preview preview-slot-${banner.slot}`;
-  el.preview.replaceChildren(card);
+  if (banner.slot !== 'footer') {
+    el.preview.replaceChildren(previewCard(banner, false));
+    return;
+  }
+  // Footer: show the whole row as visitors will see it, with the edited card outlined.
+  const row = state.banners.filter(b => b.slot === 'footer' && (b.enabled || b.id === banner.id)).slice(0, 8);
+  const grid = document.createElement('div');
+  grid.className = 'affiliate-grid';
+  const label = document.createElement('span');
+  label.className = 'affiliate-banner-label';
+  label.textContent = 'TIẾP THỊ LIÊN KẾT';
+  const items = document.createElement('div');
+  items.className = 'affiliate-grid-items';
+  items.append(...row.map(b => {
+    const card = previewCard(b, true);
+    if (b.id === banner.id) card.classList.add('is-editing');
+    return card;
+  }));
+  grid.append(label, items);
+  el.preview.replaceChildren(grid);
 }
 
 function renderAll() {

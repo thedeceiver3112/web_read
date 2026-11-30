@@ -83,3 +83,13 @@ test('homepage shows the banner from the API and rejects unsafe links', async ({
   await expect(sidebar.locator('.affiliate-banner-title')).toHaveText('Đèn đọc sách');
   await expect(page.locator('[data-affiliate-slot="footer"]')).toBeHidden();
 });
+
+test('footer shows every footer banner side by side, in admin order', async ({ page }) => {
+  const footer = Array.from({ length: 10 }, (_, i) => ({ id: `f${i}`, slot: 'footer', title: `Sản phẩm ${i + 1}`, href: `https://s.shopee.vn/p${i}`, image: '' }));
+  await page.route('**/api/affiliate/banners', route => route.fulfill(json({ banners: footer })));
+  await page.goto('/');
+  const cards = page.locator('[data-affiliate-slot="footer"] a.affiliate-card');
+  await expect(cards).toHaveCount(8);
+  await expect(cards.first()).toHaveAttribute('href', 'https://s.shopee.vn/p0');
+  await expect(cards.nth(7).locator('.affiliate-banner-title')).toHaveText('Sản phẩm 8');
+});
