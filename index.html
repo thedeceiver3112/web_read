@@ -9,7 +9,7 @@
     />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <script src="version-check.js?v=20261130-shopee-1" data-app-version="20261130-shopee-1"></script>
+    <script src="version-check.js?v=20261130-shopee-2" data-app-version="20261130-shopee-2"></script>
     <script>
       (function() {
         try {
@@ -68,7 +68,7 @@
     <meta property="og:site_name" content="The Deceiver" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" id="app-favicon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230ea5e9%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231d4ed8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2212%22%20fill%3D%22url%28%23bg%29%22/%3E%3Cpath%20d%3D%22M11%2014c4.5-2.5%209.5-2.5%2013%201v20c-3.5-3-8.5-3-13-.5V14z%22%20fill%3D%22%23ffffff%22%20opacity%3D%220.9%22/%3E%3Cpath%20d%3D%22M37%2014c-4.5-2.5-9.5-2.5-13%201v20c3.5-3%208.5-3%2013-.5V14z%22%20fill%3D%22%23ffffff%22/%3E%3Cpath%20d%3D%22M24%2015v20%22%20stroke%3D%22%230284c7%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="style.css?v=20261130-shopee-1" />
+    <link rel="stylesheet" href="style.css?v=20261130-shopee-2" />
   </head>
   <body class="theme-googlesheets">
     <div class="theme-header-container gsheet-only">
@@ -829,10 +829,61 @@
        TRANG CHỦ: CLEAN & MODERN PORTAL, THEMES & DONATE
        ========================================================= -->
     <div id="landing-portal" class="landing-portal-overlay">
-      <!-- Top Modern Navbar (Full Width & Flush to Top) -->
-      <header class="duo-top-navbar" id="portal-top-navbar">
+      <!-- Top Modern Navbar (Full Width & Flush to Top — Winter Frost Theme) -->
+      <header class="duo-top-navbar winter-frost-header" id="portal-top-navbar">
+        <!-- Decorative Winter Frost Backdrop (Icicles, Ice Crystals & Mist Snow) -->
+        <div class="winter-header-backdrop" aria-hidden="true">
+          <svg class="winter-icicles-svg" viewBox="0 0 1440 28" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="icicleGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.95"/>
+                <stop offset="55%" stop-color="#bae6fd" stop-opacity="0.72"/>
+                <stop offset="100%" stop-color="#ffffff" stop-opacity="0.25"/>
+              </linearGradient>
+            </defs>
+            <path d="M0,0 L1440,0 L1440,5 Q1418,17 1408,5 Q1392,22 1378,6 Q1358,14 1344,4 Q1315,24 1298,5 Q1272,15 1255,4 Q1224,20 1205,5 Q1172,14 1152,3 Q1112,25 1094,5 Q1065,16 1044,4 Q1008,21 986,5 Q952,13 930,4 Q892,24 870,5 Q836,15 814,4 Q774,21 752,5 Q716,13 692,4 Q650,26 628,5 Q592,16 568,4 Q530,20 506,5 Q470,13 446,3 Q408,24 386,5 Q352,15 328,4 Q288,21 264,5 Q228,13 204,4 Q165,24 142,5 Q108,15 84,4 Q46,20 24,5 L0,6 Z" fill="url(#icicleGrad)" stroke="#7dd3fc" stroke-opacity="0.45" stroke-width="0.9"/>
+          </svg>
+
+          <!-- Subtle Crystalline Snowflakes -->
+          <svg class="winter-crystal winter-crystal-left" width="54" height="54" viewBox="0 0 64 64" fill="none">
+            <g stroke="#38bdf8" stroke-width="2" stroke-linecap="round">
+              <path d="M32 6V58M9.5 19L54.5 45M54.5 19L9.5 45"/>
+              <path d="M26 12L32 18L38 12M26 52L32 46L38 52M14 27L22 25L19 17M45 47L42 39L50 37M50 27L42 25L45 17M19 47L22 39L14 37"/>
+            </g>
+          </svg>
+          <svg class="winter-crystal winter-crystal-mid" width="42" height="42" viewBox="0 0 64 64" fill="none">
+            <g stroke="#0ea5e9" stroke-width="2" stroke-linecap="round">
+              <path d="M32 8V56M11 20L53 44M53 20L11 44"/>
+              <path d="M27 14L32 19L37 14M27 50L32 45L37 50M16 27L22 26L20 20M44 44L42 38L48 37M48 27L42 26L44 20M20 44L22 38L16 37"/>
+            </g>
+          </svg>
+          <svg class="winter-crystal winter-crystal-right" width="58" height="58" viewBox="0 0 64 64" fill="none">
+            <g stroke="#38bdf8" stroke-width="1.9" stroke-linecap="round">
+              <path d="M32 6V58M9.5 19L54.5 45M54.5 19L9.5 45"/>
+              <path d="M26 12L32 18L38 12M26 52L32 46L38 52M14 27L22 25L19 17M45 47L42 39L50 37M50 27L42 25L45 17M19 47L22 39L14 37"/>
+            </g>
+          </svg>
+
+          <!-- Floating Header Snow Particles -->
+          <span class="winter-hdr-flake wh1">❄</span>
+          <span class="winter-hdr-flake wh2 winter-hdr-dot"></span>
+          <span class="winter-hdr-flake wh3">❅</span>
+          <span class="winter-hdr-flake wh4 winter-hdr-dot"></span>
+          <span class="winter-hdr-flake wh5">❄</span>
+          <span class="winter-hdr-flake wh6 winter-hdr-dot"></span>
+          <span class="winter-hdr-flake wh7">❅</span>
+          <span class="winter-hdr-flake wh8 winter-hdr-dot"></span>
+          <span class="winter-hdr-flake wh9">❄</span>
+        </div>
+
         <div class="duo-mascot-brand">
           <div class="portal-brand-icon">
+            <svg class="winter-brand-ice-badge" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <g stroke="#0284c7" stroke-width="2.1" stroke-linecap="round">
+                <path d="M12 2V22M3.3 7L20.7 17M20.7 7L3.3 17"/>
+                <path d="M9.5 4.5L12 7L14.5 4.5M9.5 19.5L12 17L14.5 19.5M4.5 10L7.5 9.5L6.5 6.5M17.5 17.5L16.5 14.5L19.5 14"/>
+              </g>
+            </svg>
             <svg
               width="22"
               height="22"
@@ -927,17 +978,95 @@
 
         <aside class="affiliate-slot affiliate-slot-rail" data-affiliate-slot="rail" aria-label="Tiếp thị liên kết Shopee" hidden></aside>
 
-        <!-- Elegant Announcement Banner -->
+        <!-- Seamless Glass Marquee Announcement Banner -->
         <div class="portal-announcement-card" id="portal-announcement">
-          <div class="portal-announcement-badge">
-            <span class="announcement-pulse"></span>
-            <span >UPDATE 2026-11-27</span>
+          <div class="portal-announcement-badge portal-ice-block">
+            <!-- Layer 1 (Back): 3D Ice Cube Body, Inner Back Edges & Deep Blue Facets -->
+            <svg class="ice-block-back" viewBox="0 0 192 46" preserveAspectRatio="none" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="iceOuterTint" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#8bd0f5"/>
+                  <stop offset="52%" stop-color="#4ba6df"/>
+                  <stop offset="100%" stop-color="#1f76b9"/>
+                </linearGradient>
+                <linearGradient id="iceTopFace" x1="0" y1="0" x2="0.8" y2="1">
+                  <stop offset="0%" stop-color="#a5dcfb"/>
+                  <stop offset="100%" stop-color="#58b0e6"/>
+                </linearGradient>
+                <linearGradient id="iceRightFace" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#48a3dd"/>
+                  <stop offset="100%" stop-color="#1969a8"/>
+                </linearGradient>
+              </defs>
+              <!-- Outer organic ice cube silhouette (matching illustrated 3D ice cube style) -->
+              <path d="M5,11 C9,6 19,2.5 28,2 C74,1.2 138,1.5 182,3 C187.5,3.3 190,6 189.5,11 C189.2,20 188.5,27 187.2,33 C186,36.8 180,41.5 174,43.8 C126,45.2 62,44.8 10,43.5 C4.5,43 2.5,39.5 2.2,33.5 C1.8,25.5 2.5,16 5,11 Z" fill="url(#iceOuterTint)" stroke="#1b74b8" stroke-width="1.4" stroke-linejoin="round"/>
+              <!-- Top face subtle pool -->
+              <path d="M8,10.5 C13,6 22,3.4 30,3.2 C76,2.6 135,3 178,4.2 C182,4.4 183,5.5 178,8.5 C174,10.8 171,11.5 166,11.5 C118,11 56,11.4 12,11.5 C8,11.5 6.8,11.2 8,10.5 Z" fill="url(#iceTopFace)"/>
+              <!-- Right side depth face -->
+              <path d="M174,11.5 C179,8.5 184,5.5 188,6.8 C188.5,14 188,24 186.5,32 C185.2,35.8 179.5,40.2 174,42.5 C173.2,32 173.5,21 174,11.5 Z" fill="url(#iceRightFace)"/>
+              <!-- Visible back-inside edge lines seen through translucent ice (key 3D cue!) -->
+              <path d="M27,4.2 L26.5,33.5 M7,39.5 Q18,35.5 26.5,33.5 Q94,35 184,33.5" stroke="#15629f" stroke-opacity="0.45" stroke-width="1.3" stroke-linecap="round"/>
+              <path d="M26.5,33.5 L173,41.5" stroke="#186aa9" stroke-opacity="0.25" stroke-width="1"/>
+              <!-- Inner organic watery ice contours -->
+              <path d="M12,16 C42,13.5 92,15 138,14 C156,13.6 168,16 167,25 C166,34 155,39.5 132,39.8 C85,40.5 34,39.5 13,38 C8.5,34.5 8.5,21 12,16 Z" fill="#8fd2f7" fill-opacity="0.48"/>
+              <path d="M18,22 C52,18.5 110,21 154,19.5 C160,24 158,34 142,36 C100,37.5 42,37 19,34.5 C14,31 14,25 18,22 Z" fill="#b4e2fb" fill-opacity="0.38"/>
+              <!-- Dark deep blue base rim shadow -->
+              <path d="M5,41.5 C52,43.5 124,43.8 173,42.8 C178.5,40.5 184,36.5 186.5,33.5 L186,36 C182.5,39.5 177.5,42.8 173.5,43.8 C126,45.2 60,44.8 10,43.5 C6.5,43 4.5,42 5,41.5 Z" fill="#135c97" fill-opacity="0.72"/>
+            </svg>
+
+            <!-- Layer 2 (Middle - Trapped Inside): Dot & Text -->
+            <span class="ice-inner-core">
+              <span class="announcement-pulse"></span>
+              <span>UPDATE 2026-12-02</span>
+            </span>
+
+            <!-- Layer 3 (Front): Translucent Melt Glaze, Crisp Edge Highlights & Trapped Air Bubbles -->
+            <svg class="ice-block-front" viewBox="0 0 192 46" preserveAspectRatio="none" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="iceRidgeTop" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.75"/>
+                  <stop offset="55%" stop-color="#e0f2fe" stop-opacity="0.92"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0.98"/>
+                </linearGradient>
+                <linearGradient id="iceFrontGlaze" x1="0" y1="0" x2="0.2" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+                  <stop offset="45%" stop-color="#e0f2fe" stop-opacity="0.1"/>
+                  <stop offset="100%" stop-color="#bae6fd" stop-opacity="0.24"/>
+                </linearGradient>
+              </defs>
+              <!-- Semi-translucent glaze covering inner text -->
+              <path d="M5,11 C9,6 19,2.5 28,2 C74,1.2 138,1.5 182,3 C187.5,3.3 190,6 189.5,11 C189.2,20 188.5,27 187.2,33 C186,36.8 180,41.5 174,43.8 C126,45.2 62,44.8 10,43.5 C4.5,43 2.5,39.5 2.2,33.5 C1.8,25.5 2.5,16 5,11 Z" fill="url(#iceFrontGlaze)"/>
+              <!-- Characteristic wavy white ice edge highlights (top-front seam + right vertical ridge + diagonal top-right seam) -->
+              <path d="M5.5,11.5 C34,10.2 88,12 136,11.2 C156,10.8 168,12.5 173,12.2 C178.5,10 184,7 187.5,5" stroke="url(#iceRidgeTop)" stroke-width="2" stroke-linecap="round"/>
+              <path d="M173.5,12.5 C174.5,21 174,32 173.2,42" stroke="#e0f2fe" stroke-opacity="0.72" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- Soft organic frost patches overlapping text gently -->
+              <path d="M11,14.5 C24,13 38,13.8 40,18.5 C41.5,22 25,24 14,22.5 C9,21.5 8,16.5 11,14.5 Z" fill="#ffffff" fill-opacity="0.24"/>
+              <path d="M148,26 C161,24.5 169,28 167,35.5 C165,39.5 148,40 139,37 C134,35 137,27.5 148,26 Z" fill="#e0f2fe" fill-opacity="0.25"/>
+              <path d="M36,4.8 C62,3.8 122,4.2 158,5.5 C163,5.8 160,8.2 150,8.4 C112,8.8 54,8.6 34,7.4 C29,6.8 31,5 36,4.8 Z" fill="#ffffff" fill-opacity="0.45"/>
+              <!-- Trapped air & water bubbles suspended in front/side ice -->
+              <ellipse cx="44" cy="28" rx="3.4" ry="1.8" fill="#ffffff" fill-opacity="0.62"/>
+              <ellipse cx="98" cy="19" rx="3.8" ry="1.9" fill="#ffffff" fill-opacity="0.54"/>
+              <ellipse cx="128" cy="34" rx="2.8" ry="1.7" transform="rotate(-18 128 34)" fill="#ffffff" fill-opacity="0.58"/>
+              <circle cx="72" cy="36" r="1.7" fill="#e0f2fe" fill-opacity="0.65"/>
+              <ellipse cx="180.5" cy="24" rx="3.2" ry="2.2" transform="rotate(14 180.5 24)" fill="#e0f2fe" fill-opacity="0.62"/>
+              <ellipse cx="105" cy="6.8" rx="3" ry="1.6" fill="#ffffff" fill-opacity="0.68"/>
+            </svg>
           </div>
           <div class="portal-announcement-text">
-            <strong>
-              <img class="portal-announcement-icon" src="assets/announcement-detective.png" alt="" aria-hidden="true" />
-              <span>Hiện mình treo thử mấy cái banner quảng cáo để kiếm tiền duy trì website. Nếu các bạn thấy khó chịu, thì các bạn cứ feedback để mình bỏ đi ạ. Cảm ơn mọi người!</span>
-            </strong>
+            <div class="portal-announcement-track">
+              <div class="portal-announcement-item">
+                <img class="portal-announcement-icon" src="assets/announcement-santa-sleigh.png" alt="" aria-hidden="true" />
+                <strong>Mình treo thử mấy cái banner gắn link Affiliate, mọi người có thể click vào để ủng hộ mình nhé!</strong>
+                <span class="announcement-thanks">Kam sa mi ta</span>
+                <span class="announcement-sep" aria-hidden="true">✦</span>
+              </div>
+              <div class="portal-announcement-item" aria-hidden="true">
+                <img class="portal-announcement-icon" src="assets/announcement-santa-sleigh.png" alt="" />
+                <strong>Mình treo thử mấy cái banner gắn link Affiliate, mọi người có thể click vào để ủng hộ mình nhé!</strong>
+                <span class="announcement-thanks">Kam sa mi ta</span>
+                <span class="announcement-sep">✦</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -1490,6 +1619,59 @@
             </div>
           </div>
 
+          <!-- Noel Winter Zone: Upload + Online Picker + Enter CTA -->
+          <div class="noel-portal-zone" id="noel-portal-zone">
+            <!-- Twinkling String Lights & Holly Garland (Decorative, pointer-events: none) -->
+            <div class="noel-garland-lights" aria-hidden="true">
+              <svg class="noel-wire-svg" viewBox="0 0 600 22" preserveAspectRatio="none">
+                <path d="M0,4 Q75,18 150,5 T300,6 T450,5 T600,4" fill="none" stroke="#15803d" stroke-opacity="0.32" stroke-width="1.5"/>
+              </svg>
+              <span class="noel-bulb b-red" style="left:6%"></span>
+              <span class="noel-bulb b-gold" style="left:15%"></span>
+              <span class="noel-bulb b-ice" style="left:25%"></span>
+              <span class="noel-bulb b-pine" style="left:35%"></span>
+              <span class="noel-bulb b-red" style="left:45%"></span>
+              <span class="noel-bulb b-gold" style="left:55%"></span>
+              <span class="noel-bulb b-ice" style="left:65%"></span>
+              <span class="noel-bulb b-pine" style="left:75%"></span>
+              <span class="noel-bulb b-red" style="left:85%"></span>
+              <span class="noel-bulb b-gold" style="left:94%"></span>
+            </div>
+
+            <!-- Falling Snowflakes & Snow Dots Layer -->
+            <div class="noel-snow-layer" aria-hidden="true">
+              <span class="noel-flake f1">❄</span>
+              <span class="noel-flake f2 noel-dot"></span>
+              <span class="noel-flake f3">❅</span>
+              <span class="noel-flake f4 noel-dot"></span>
+              <span class="noel-flake f5">❄</span>
+              <span class="noel-flake f6 noel-dot"></span>
+              <span class="noel-flake f7">❅</span>
+              <span class="noel-flake f8 noel-dot"></span>
+              <span class="noel-flake f9">❄</span>
+              <span class="noel-flake f10 noel-dot"></span>
+              <span class="noel-flake f11">❅</span>
+              <span class="noel-flake f12 noel-dot"></span>
+              <span class="noel-flake f13">❄</span>
+              <span class="noel-flake f14 noel-dot"></span>
+              <span class="noel-flake f15">❅</span>
+              <span class="noel-flake f16 noel-dot"></span>
+              <span class="noel-flake f17">❄</span>
+              <span class="noel-flake f18 noel-dot"></span>
+            </div>
+
+            <!-- Corner Holly Leaves & Berries Ornament -->
+            <div class="noel-holly-corner" aria-hidden="true">
+              <svg width="38" height="34" viewBox="0 0 40 36" fill="none">
+                <path d="M22 14 C25 6, 34 6, 37 11 C33 14, 34 19, 27 20 C24 20, 21 17, 22 14 Z" fill="#16a34a"/>
+                <path d="M20 17 C16 25, 22 32, 29 31 C27 26, 31 22, 26 18 C23 16, 21 16, 20 17 Z" fill="#15803d"/>
+                <circle cx="21" cy="14" r="3.4" fill="#dc2626"/>
+                <circle cx="26" cy="17" r="3" fill="#ef4444"/>
+                <circle cx="20" cy="19.5" r="2.8" fill="#b91c1c"/>
+                <circle cx="20" cy="13" r="1" fill="#fecaca"/>
+              </svg>
+            </div>
+
           <!-- Nạp tài liệu (Nổi bật & Bắt buộc có truyện mới bắt đầu đọc) -->
             <div class="duo-upload-quest" id="portal-upload-card">
               <input type="file" id="portal-file-input" accept=".pdf,.txt,.epub,.html,.htm,application/pdf,text/plain,application/epub+zip,text/html" multiple style="display: none">
@@ -1555,7 +1737,12 @@
             <section class="online-story-picker" id="online-story-picker" aria-labelledby="online-story-heading" role="button" tabindex="0" title="Bấm để mở hộp thoại tìm truyện online">
               <div class="online-story-header">
                 <div class="online-story-header-left">
-                  <div class="online-story-icon-box">
+                  <div class="online-story-icon-box noel-hat-host">
+                    <svg class="noel-santa-hat-svg" width="20" height="16" viewBox="0 0 24 20" fill="none" aria-hidden="true">
+                      <path d="M4 14 C6 5, 14 2, 20 7 C17 9, 15 11, 15 14 Z" fill="#ef4444"/>
+                      <circle cx="20.5" cy="7.5" r="2.5" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+                      <rect x="2.5" y="13" width="14" height="4.2" rx="2.1" fill="#ffffff" stroke="#e2e8f0" stroke-width="0.8"/>
+                    </svg>
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <circle cx="12" cy="12" r="10"></circle>
                       <line x1="2" y1="12" x2="22" y2="12"></line>
@@ -1624,6 +1811,95 @@
               </div>
             </div>
 
+            <!-- Social Feed Sync Card (Facebook & Threads via Browser Extension) -->
+            <!-- <section class="online-story-picker social-feed-picker" id="social-feed-picker" aria-labelledby="social-feed-heading" role="button" tabindex="0" title="Bấm để đồng bộ News Feed từ tab Facebook & Threads đang mở">
+              <div class="online-story-header">
+                <div class="online-story-header-left">
+                  <div class="online-story-icon-box social-feed-icon-box">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 11a9 9 0 0 1 9 9"></path>
+                      <path d="M4 4a16 16 0 0 1 16 16"></path>
+                      <circle cx="5" cy="19" r="1"></circle>
+                    </svg>
+                  </div>
+                  <div class="online-story-title-group">
+                    <div class="online-story-kicker-row">
+                      <span class="online-story-kicker social-feed-kicker">SOCIAL FEED</span>
+                      <span class="social-feed-ext-badge is-offline" id="social-feed-ext-badge">Chưa kết nối Extension</span>
+                    </div>
+                    <h3 id="social-feed-heading">News Feed Facebook &amp; Threads</h3>
+                  </div>
+                </div>
+                <button type="button" class="online-story-toggle" id="social-feed-toggle" aria-expanded="false" aria-controls="social-feed-modal">
+                  Mở Feed
+                </button>
+              </div>
+            </section> -->
+
+            <!-- Social Feed Modal Dialog -->
+            <div class="stealth-modal-overlay online-story-modal-overlay" id="social-feed-modal" aria-hidden="true" style="display: none;">
+              <div class="stealth-modal-content online-story-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="social-feed-modal-title">
+                <div class="modal-header online-story-modal-header">
+                  <div class="online-story-modal-header-left">
+                    <div class="online-story-icon-box small social-feed-icon-box">
+                      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M4 11a9 9 0 0 1 9 9"></path>
+                        <path d="M4 4a16 16 0 0 1 16 16"></path>
+                        <circle cx="5" cy="19" r="1"></circle>
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 id="social-feed-modal-title">Đồng bộ News Feed Facebook &amp; Threads</h3>
+                    </div>
+                  </div>
+                  <button type="button" class="modal-close-btn" id="social-feed-modal-close" aria-label="Đóng hộp thoại">✕</button>
+                </div>
+                <div class="online-story-modal-body" id="social-feed-modal-body">
+                  <div class="social-feed-status-card" id="social-feed-status-card">
+                    <div class="social-feed-status-head">
+                      <span id="social-feed-conn-text">Đang kiểm tra kết nối Extension...</span>
+                      <button type="button" class="online-story-secondary social-feed-mini-btn" id="social-feed-btn-ping">Kiểm tra lại</button>
+                    </div>
+                    <div class="social-feed-setup-guide" id="social-feed-setup-guide">
+                      Để tự đăng nhập và lướt Facebook/Threads bình thường rồi đổ vào theme, hãy nạp tiện ích trong thư mục <code>extension/</code> vào Chrome/Edge:
+                      <ol>
+                        <li>Mở <code>chrome://extensions</code> (hoặc <code>edge://extensions</code>) và bật <b>Developer mode</b>.</li>
+                        <li>Bấm <b>Load unpacked</b> → chọn thư mục <code>extension</code> của dự án này.</li>
+                        <li>Mở tab Facebook hoặc Threads đã đăng nhập rồi bấm <b>Quét bài ngay</b> bên dưới.</li>
+                      </ol>
+                    </div>
+                  </div>
+
+                  <div class="social-feed-toolbar">
+                    <div class="social-feed-filters" role="group" aria-label="Lọc nguồn mạng xã hội">
+                      <button type="button" class="social-feed-filter-btn active" data-social-filter="all">Tất cả (<span id="social-cnt-all">0</span>)</button>
+                      <button type="button" class="social-feed-filter-btn" data-social-filter="facebook">Facebook (<span id="social-cnt-fb">0</span>)</button>
+                      <button type="button" class="social-feed-filter-btn" data-social-filter="threads">Threads (<span id="social-cnt-th">0</span>)</button>
+                    </div>
+                    <div class="social-feed-actions-inline">
+                      <button type="button" class="online-story-secondary social-feed-mini-btn" id="social-btn-open-fb">Mở Facebook ↗</button>
+                      <button type="button" class="online-story-secondary social-feed-mini-btn" id="social-btn-open-threads">Mở Threads ↗</button>
+                    </div>
+                  </div>
+
+                  <div class="social-feed-sync-controls">
+                    <button type="button" class="online-story-secondary" id="social-btn-scan">🔄 Quét bài đang mở</button>
+                    <button type="button" class="online-story-secondary" id="social-btn-scroll">⬇ Cuộn lấy thêm bài</button>
+                    <button type="button" class="online-story-secondary" id="social-btn-clear">🗑 Xóa tạm</button>
+                  </div>
+
+                  <p class="online-story-status" id="social-feed-status-msg" role="status" aria-live="polite"></p>
+                  <div class="social-feed-preview-list" id="social-feed-preview-list"></div>
+
+                  <div class="social-feed-footer-cta">
+                    <button type="button" class="duo-btn-primary" id="social-btn-load-reader" disabled>
+                      ▶ Nạp News Feed vào giao diện đọc
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Enter Button -->
             <button class="duo-btn-primary disabled-need-file" id="btn-portal-enter" title="Vui lòng nạp file truyện (PDF, TXT, EPUB, HTML) trước khi bắt đầu đọc">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -1631,6 +1907,8 @@
               </svg>
               <span>Cần nạp file truyện để bắt đầu đọc</span>
             </button>
+
+          </div><!-- /.noel-portal-zone -->
 
             <!-- <label class="duo-chk-label">
               <input type="checkbox" id="chk-remember-direct-mode" />
@@ -1804,8 +2082,8 @@
     <!-- Toast Notification for Seamless Page Navigation -->
     <div id="page-flip-toast" class="page-flip-toast"></div>
 
-    <script src="app.js?v=20261130-shopee-1" defer></script>
-    <script src="affiliate-banners.js?v=20261130-shopee-1" defer></script>
+    <script src="app.js?v=20261130-shopee-2" defer></script>
+    <script src="affiliate-banners.js?v=20261130-shopee-2" defer></script>
   </body>
 </html>
 

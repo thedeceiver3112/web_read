@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>The Deceiver - Social Feed Sync</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 340px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      padding: 14px;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 12px;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+    .title { font-size: 14px; font-weight: 700; line-height: 1.25; }
+    .subtitle { font-size: 11.5px; color: #64748b; }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+    .stat-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 7px 4px;
+    }
+    .stat-num { font-size: 16px; font-weight: 800; color: #0369a1; }
+    .stat-lbl { font-size: 10.5px; color: #475569; margin-top: 2px; }
+    .tab-status {
+      font-size: 12px;
+      color: #334155;
+      line-height: 1.45;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #e2e8f0;
+    }
+    .pill-ok { color: #059669; font-weight: 600; }
+    .pill-warn { color: #d97706; font-weight: 600; }
+    .opt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      padding: 5px 0;
+      cursor: pointer;
+    }
+    .btn {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: #0f172a;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-bottom: 7px;
+      transition: all 0.14s ease;
+    }
+    .btn:hover { background: #f1f5f9; border-color: #94a3b8; }
+    .btn-primary {
+      background: #0284c7;
+      border-color: #0284c7;
+      color: #fff;
+    }
+    .btn-primary:hover { background: #0369a1; border-color: #0369a1; }
+    .btn-danger { color: #dc2626; }
+    .btn-danger:hover { background: #fef2f2; border-color: #fecaca; }
+    .open-links {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+    .open-links .btn { margin-bottom: 0; font-size: 12px; }
+    .msg {
+      font-size: 11.5px;
+      color: #0369a1;
+      text-align: center;
+      min-height: 16px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">TD</div>
+    <div>
+      <div class="title">Social Feed Sync</div>
+      <div class="subtitle">Facebook &amp; Threads → Giao diện Ngụy Trang</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num" id="cnt-total">0</div>
+        <div class="stat-lbl">Tổng bài</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="cnt-fb">0</div>
+        <div class="stat-lbl">Facebook</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="cnt-threads">0</div>
+        <div class="stat-lbl">Threads</div>
+      </div>
+    </div>
+    <div class="tab-status" id="tab-status">Đang kiểm tra tab mạng xã hội...</div>
+  </div>
+
+  <div class="card">
+    <label class="opt-row">
+      <span>Tự động thu thập khi lướt</span>
+      <input type="checkbox" id="opt-enabled" checked>
+    </label>
+    <label class="opt-row">
+      <span>Lấy bài từ Facebook</span>
+      <input type="checkbox" id="opt-fb" checked>
+    </label>
+    <label class="opt-row">
+      <span>Lấy bài từ Threads</span>
+      <input type="checkbox" id="opt-threads" checked>
+    </label>
+    <label class="opt-row">
+      <span>Bỏ qua bài quảng cáo (Sponsored)</span>
+      <input type="checkbox" id="opt-skip-ads" checked>
+    </label>
+  </div>
+
+  <button class="btn btn-primary" id="btn-scan">🔄 Quét bài đang hiển thị ngay</button>
+  <button class="btn" id="btn-scroll">⬇ Cuộn tab FB/Threads lấy thêm bài</button>
+  <div class="open-links">
+    <button class="btn" id="btn-open-fb">Mở Facebook ↗</button>
+    <button class="btn" id="btn-open-threads">Mở Threads ↗</button>
+  </div>
+  <button class="btn btn-danger" id="btn-clear">🗑 Xóa bộ nhớ tạm tin đã lưu</button>
+
+  <div class="msg" id="popup-msg"></div>
+  <script src="popup.js"></script>
+</body>
+</html>

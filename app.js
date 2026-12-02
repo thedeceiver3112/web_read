@@ -83,6 +83,7 @@ const state = {
   documentToc: [], // Array of { title, page, globalIndex }
   documentImages: {}, // Map of imgKey -> { src, label, fileName, page }
   onlineStory: null, // Metadata for chapter-on-demand stories
+  socialFeedMeta: null, // Metadata for live Facebook / Threads extension feed
   searchResults: [],
   searchResultCursor: -1,
   
@@ -1389,6 +1390,9 @@ function applyCachedDocument(cache) {
   state.onlineStory = cache.onlineStory && typeof cache.onlineStory === 'object'
     ? cache.onlineStory
     : null;
+  state.socialFeedMeta = cache.socialFeedMeta && typeof cache.socialFeedMeta === 'object'
+    ? cache.socialFeedMeta
+    : null;
   updateOnlineChapterNextButton(null, false);
   if (cache.documentImages && typeof cache.documentImages === 'object') {
     state.documentImages = cache.documentImages;
@@ -1464,6 +1468,7 @@ function persistDocumentCache() {
     documentToc: state.documentToc,
     documentImages: state.documentImages || {},
     onlineStory: state.onlineStory || null,
+    socialFeedMeta: state.socialFeedMeta || null,
     totalPages: state.totalPages,
     currentPage: state.currentPage,
     currentGlobalIndex: state.currentGlobalIndex,
@@ -2708,6 +2713,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   initDonateWelcomePopup();
   initPortalTriggers();
   initOnlineStoryPicker();
+  initSocialFeedBridge();
   initControlsVisibilityToggle();
   initVersionReloadButton();
   initFeedbackListeners();
@@ -5394,6 +5400,7 @@ async function loadOnlineStoryChapter(story, chapterIndex, options = {}) {
     state.documentId = `online:${story.source}:${story.storyId}`;
     state.documentFileSize = 0;
     state.documentFileType = 'online';
+    state.socialFeedMeta = null;
     state.documentCreatedAt = state.documentCreatedAt || Date.now();
     state.onlineStory = {
       source: story.source,
@@ -5592,6 +5599,566 @@ function initOnlineStoryPicker() {
       if (button) button.disabled = false;
     }
   });
+}
+
+// ==========================================================
+// SOCIAL FEED EXTENSION BRIDGE (FACEBOOK & THREADS)
+// ==========================================================
+const socialFeedBridgeState = {
+  connected: false,
+  posts: [],
+  counts: { total: 0, facebook: 0, threads: 0 },
+  socialTabs: [],
+  filter: 'all',
+  lastScrollRequestAt: 0,
+  isPullingMore: false,
+  commentsByPostId: {},
+  activeCommentRequest: null
+};
+
+function registerSocialPostImages(post) {
+  const imgs = Array.isArray(post?.images) ? post.images : [];
+  if (!state.documentImages || typeof state.documentImages !== 'object') {
+    state.documentImages = {};
+  }
+  const keys = [];
+  imgs.forEach((img, idx) => {
+    if (!img || !img.url) return;
+    const key = `social_${post.id}_${idx}`;
+    const author = String(post.author || (post.platform === 'threads' ? '@threads' : 'Facebook')).trim();
+    const label = imgs.length > 1
+      ? `Ảnh ${idx + 1}/${imgs.length} — ${author}`
+      : `Ảnh — ${author}`;
+    state.documentImages[key] = {
+      src: img.url,
+      label,
+      fileName: `${key}.jpg`,
+      page: 1
+    };
+    keys.push({ key, label });
+  });
+  return keys;
+}
+
+function formatSocialPostChunks(post) {
+  if (!post || !post.text) return [];
+  const tag = post.platform === 'threads' ? 'Threads' : 'FB';
+  const author = String(post.author || (tag === 'FB' ? 'Facebook' : '@threads')).trim();
+  const topicPart = post.topic ? ` > ${String(post.topic).trim()}` : '';
+  const timeText = post.timeText ? ` • ${String(post.timeText).trim()}` : '';
+  const metricsParts = [];
+  if (post.likeCount) metricsParts.push(`♥ ${post.likeCount}`);
+  if (post.replyCount) metricsParts.push(`💬 ${post.replyCount}`);
+  const metricsSuffix = metricsParts.length > 0 ? ` (${metricsParts.join(' · ')})` : '';
+  const prefix = `[${tag} • ${author}${topicPart}${timeText}] `;
+
+  const lines = String(post.text)
+    .normalize('NFC')
+    .split(/\n+/)
+    .map(s => s.replace(/\s+/g, ' ').trim())
+    .filter(hasReadableChunkText);
+  if (lines.length === 0) return [];
+
+  const imgEntries = registerSocialPostImages(post);
+  const actionTokens = imgEntries.map(
+    item => `[[STEALTH_IMG:${item.key}|📷 ${item.label}]]`
+  );
+
+  if (post.permalink) {
+    const commentLbl = post.replyCount
+      ? `💬 Đọc bình luận (${post.replyCount})`
+      : '💬 Xem bình luận';
+    const encodedUrl = encodeURIComponent(post.permalink);
+    const encodedAuthor = encodeURIComponent(author);
+    actionTokens.push(
+      `[[SOCIAL_COMMENTS:${post.id}|${commentLbl}|${encodedUrl}|${encodedAuthor}|${post.platform || 'threads'}]]`
+    );
+  }
+
+  const out = lines.map((line, i) => (i === 0 ? `${prefix}${line}` : `  ${line}`));
+  if (actionTokens.length > 0) {
+    if (imgEntries.length === 0 && out.length === 1 && out[0].length < 180) {
+      out[0] = `${out[0]}${metricsSuffix}  ${actionTokens.join(' ')}`;
+    } else {
+      out.push(`  ↳ Media & Tương tác${metricsSuffix}: ${actionTokens.join(' ')}`);
+    }
+  } else if (metricsSuffix) {
+    out[out.length - 1] = `${out[out.length - 1]}${metricsSuffix}`;
+  }
+
+  return out;
+}
+
+function getFilteredSocialPosts(filter = socialFeedBridgeState.filter, posts = socialFeedBridgeState.posts) {
+  const list = Array.isArray(posts) ? posts : [];
+  if (filter === 'facebook' || filter === 'threads') {
+    return list.filter(p => p && p.platform === filter);
+  }
+  return list;
+}
+
+function setSocialFeedStatusMsg(text = '', type = 'info') {
+  const el = document.getElementById('social-feed-status-msg');
+  if (!el) return;
+  el.textContent = text;
+  el.style.color = type === 'error' ? '#dc2626' : '#0369a1';
+}
+
+function updateSocialFeedModalUI() {
+  const badge = document.getElementById('social-feed-ext-badge');
+  const connText = document.getElementById('social-feed-conn-text');
+  const guide = document.getElementById('social-feed-setup-guide');
+  const cntAll = document.getElementById('social-cnt-all');
+  const cntFb = document.getElementById('social-cnt-fb');
+  const cntTh = document.getElementById('social-cnt-th');
+  const loadBtn = document.getElementById('social-btn-load-reader');
+  const preview = document.getElementById('social-feed-preview-list');
+
+  const counts = socialFeedBridgeState.counts || { total: 0, facebook: 0, threads: 0 };
+  if (badge) {
+    badge.classList.toggle('is-online', socialFeedBridgeState.connected);
+    badge.classList.toggle('is-offline', !socialFeedBridgeState.connected);
+    badge.textContent = socialFeedBridgeState.connected
+      ? `Đã kết nối • ${counts.total} bài`
+      : 'Chưa kết nối Extension';
+  }
+
+  if (cntAll) cntAll.textContent = String(counts.total || 0);
+  if (cntFb) cntFb.textContent = String(counts.facebook || 0);
+  if (cntTh) cntTh.textContent = String(counts.threads || 0);
+
+  if (connText) {
+    if (!socialFeedBridgeState.connected) {
+      connText.textContent = 'Chưa phát hiện Extension trên trình duyệt này.';
+    } else {
+      const fbTabs = (socialFeedBridgeState.socialTabs || []).filter(t => t.platform === 'facebook').length;
+      const thTabs = (socialFeedBridgeState.socialTabs || []).filter(t => t.platform === 'threads').length;
+      connText.textContent = fbTabs + thTabs > 0
+        ? `Extension sẵn sàng • Đang mở ${fbTabs} tab Facebook, ${thTabs} tab Threads.`
+        : 'Extension đã bật. Hãy mở sẵn 1 tab Facebook hoặc Threads đã đăng nhập.';
+    }
+  }
+  if (guide) {
+    guide.style.display = socialFeedBridgeState.connected ? 'none' : 'block';
+  }
+
+  const filtered = getFilteredSocialPosts();
+  if (loadBtn) {
+    loadBtn.disabled = filtered.length === 0;
+    loadBtn.textContent = filtered.length > 0
+      ? `▶ Nạp ${filtered.length} bài vào giao diện đọc`
+      : '▶ Nạp News Feed vào giao diện đọc';
+  }
+
+  if (preview) {
+    if (filtered.length === 0) {
+      preview.innerHTML = `<div class="social-feed-preview-item" style="color:#64748b;text-align:center;">
+        Chưa có bài viết nào. Hãy mở tab Facebook/Threads đã đăng nhập và bấm <b>Quét bài đang mở</b>.
+      </div>`;
+    } else {
+      const sample = filtered.slice(-8).reverse();
+      preview.innerHTML = sample.map(post => {
+        const platLabel = post.platform === 'threads' ? 'Threads' : 'Facebook';
+        const timePart = post.timeText ? ` • ${escapeHtml(post.timeText)}` : '';
+        return `<div class="social-feed-preview-item">
+          <div class="social-feed-preview-meta">${platLabel} • ${escapeHtml(post.author || 'Người dùng')}${timePart}</div>
+          <div class="social-feed-preview-text">${escapeHtml(String(post.text || '').slice(0, 220))}</div>
+        </div>`;
+      }).join('');
+    }
+  }
+}
+
+function openSocialFeedModal() {
+  const modal = document.getElementById('social-feed-modal');
+  const toggle = document.getElementById('social-feed-toggle');
+  if (!modal) return;
+  modal.style.display = 'flex';
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden', 'false');
+  if (toggle) toggle.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('modal-open');
+  window.postMessage({ type: 'WEB_READ_PING' }, '*');
+  window.postMessage({ type: 'WEB_READ_REQUEST_SOCIAL_FEED' }, '*');
+  updateSocialFeedModalUI();
+}
+
+function closeSocialFeedModal() {
+  const modal = document.getElementById('social-feed-modal');
+  const toggle = document.getElementById('social-feed-toggle');
+  if (!modal) return;
+  modal.classList.remove('show');
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden', 'true');
+  if (toggle) toggle.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('modal-open');
+}
+
+async function loadSocialFeedIntoReader(filter = socialFeedBridgeState.filter) {
+  const filtered = getFilteredSocialPosts(filter);
+  const chunks = [];
+  const loadedPostIds = [];
+
+  for (const post of filtered) {
+    const postChunks = formatSocialPostChunks(post);
+    if (postChunks.length === 0) continue;
+    loadedPostIds.push(post.id);
+    chunks.push(...postChunks);
+  }
+
+  if (chunks.length === 0) {
+    setSocialFeedStatusMsg('Chưa có bài viết hợp lệ để nạp.', 'error');
+    return false;
+  }
+
+  const label = filter === 'facebook'
+    ? 'Facebook News Feed'
+    : (filter === 'threads' ? 'Threads Feed' : 'Social Feed (FB & Threads)');
+
+  state.pdfDoc = null;
+  state.pdfFileName = label;
+  state.documentId = `social:${filter}`;
+  state.documentFileSize = 0;
+  state.documentFileType = 'social';
+  state.documentCreatedAt = Date.now();
+  state.documentToc = [];
+  state.documentImages = {};
+  state.onlineStory = null;
+
+  const pagesData = chunksToPagesData(chunks, TEXT_CHUNKS_PER_PAGE);
+  const totalPages = Object.keys(pagesData).length;
+  initStoryFromPages(pagesData, totalPages, 1);
+
+  state.documentFileType = 'social';
+  state.pdfFileName = label;
+  state.documentId = `social:${filter}`;
+  state.socialFeedMeta = { filter, postIds: loadedPostIds };
+  // Re-register social images because prepare/initStoryFromPages preserves state.documentImages
+  for (const post of filtered) {
+    registerSocialPostImages(post);
+  }
+  commitDocumentLoad();
+  await persistDocumentCache();
+  await updatePortalUploadUI();
+  updateSocialFeedMoreButton();
+  closeSocialFeedModal();
+  showPageFlipToast(`Đã nạp <b>${loadedPostIds.length} bài</b> từ ${escapeHtml(label)} vào giao diện.`);
+  return true;
+}
+
+function appendUnseenSocialPosts(posts) {
+  if (state.documentFileType !== 'social' || !state.socialFeedMeta) return 0;
+  const filter = state.socialFeedMeta.filter || 'all';
+  const filtered = getFilteredSocialPosts(filter, posts);
+  const seen = new Set(Array.isArray(state.socialFeedMeta.postIds) ? state.socialFeedMeta.postIds : []);
+
+  const newChunks = [];
+  const addedIds = [];
+  for (const post of filtered) {
+    if (!post || !post.id || seen.has(post.id)) continue;
+    const parts = formatSocialPostChunks(post);
+    if (parts.length === 0) continue;
+    seen.add(post.id);
+    addedIds.push(post.id);
+    newChunks.push(...parts);
+  }
+
+  if (newChunks.length === 0) return 0;
+
+  const wasAtEnd = state.renderedCount >= state.allChunks.length;
+  const prevLength = state.allChunks.length;
+
+  newChunks.forEach(text => {
+    const idx = state.allChunks.length;
+    const page = 1 + Math.floor(idx / TEXT_CHUNKS_PER_PAGE);
+    if (state.pageStartIndices[page] === undefined) {
+      state.pageStartIndices[page] = idx;
+    }
+    state.allChunks.push({
+      text,
+      page,
+      indexInPage: idx % TEXT_CHUNKS_PER_PAGE,
+      globalIndex: idx
+    });
+  });
+
+  state.totalPages = Math.max(1, 1 + Math.floor((state.allChunks.length - 1) / TEXT_CHUNKS_PER_PAGE));
+  state.loadedPages = state.totalPages;
+  state.rawText = state.allChunks.map(c => c.text).join('\n');
+  state.socialFeedMeta.postIds = Array.from(seen);
+
+  document.getElementById('social-feed-more-row')?.remove();
+  if (wasAtEnd || state.renderedCount === prevLength) {
+    renderNextBatch(newChunks.length);
+  }
+  updatePaginationUI();
+  updateSocialFeedMoreButton();
+  persistDocumentCache().catch(() => {});
+  return addedIds.length;
+}
+
+function requestSocialFeedScrollMore(force = false) {
+  if (state.documentFileType !== 'social') return;
+  const now = Date.now();
+  if (!force && (socialFeedBridgeState.isPullingMore || now - socialFeedBridgeState.lastScrollRequestAt < 4000)) {
+    return;
+  }
+  if (!socialFeedBridgeState.connected && document.documentElement.dataset.socialExtensionReady !== '1') {
+    return;
+  }
+  socialFeedBridgeState.isPullingMore = true;
+  socialFeedBridgeState.lastScrollRequestAt = now;
+  const btn = document.getElementById('social-feed-more-button');
+  if (btn) {
+    btn.disabled = true;
+    btn.querySelector('span').textContent = 'Đang kéo thêm bài FB/Threads...';
+  }
+  window.postMessage({
+    type: 'WEB_READ_SOCIAL_SCROLL_MORE',
+    platform: state.socialFeedMeta?.filter || 'all'
+  }, '*');
+}
+
+function updateSocialFeedMoreButton() {
+  const existingRow = document.getElementById('social-feed-more-row');
+  if (state.documentFileType !== 'social' || state.bossModeActive) {
+    if (existingRow) existingRow.remove();
+    return;
+  }
+  if (state.renderedCount < state.allChunks.length) return;
+
+  const isSpreadsheet = !THEME_RENDERERS[state.theme] || state.theme === 'theme-googlesheets' || state.theme === 'theme-excel';
+  let row = document.getElementById('social-feed-more-row');
+  if (!row) {
+    if (isSpreadsheet) {
+      const tbody = document.getElementById('story-tbody');
+      if (!tbody) return;
+      row = document.createElement('tr');
+      row.id = 'social-feed-more-row';
+      row.className = 'story-row online-chapter-next-row';
+      row.innerHTML = `
+        <td class="row-header">+</td>
+        <td style="font-family: monospace; font-size: 10px; color: #444;">SYNC</td>
+        <td style="font-weight: 500; font-size: 11px; color: #1a73e8;">Live Feed</td>
+        <td style="color: #666; font-size: 10px;">Live</td>
+        <td class="story-cell online-chapter-cell" tabindex="0">
+          <div class="online-chapter-inline-wrap">
+            <span class="online-chapter-title-tag">Đã hiển thị hết các bài viết hiện có</span>
+            <button type="button" id="social-feed-more-button" class="online-chapter-next-button">
+              <span>Kéo thêm bài FB / Threads</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </td>
+        <td><span class="badge-status st-review">READY</span></td>
+        <td style="text-align: right; color: #0F9D58">Live</td>
+        <td style="color: #555;">Extension</td>
+        <td class="col-filler-cell" style="color: #1a73e8; font-weight: 500;">Sync Next Batch</td>
+      `;
+      tbody.appendChild(row);
+    } else {
+      const streamId = (state.theme === 'theme-vscode')
+        ? 'vsc-code-lines'
+        : (THEME_RENDERERS[state.theme]?.streams?.[0] || 'grid-scroll-container');
+      const stream = document.getElementById(streamId);
+      if (!stream) return;
+      row = document.createElement('div');
+      row.id = 'social-feed-more-row';
+      row.className = 'online-chapter-next-row online-chapter-inline-block';
+      row.innerHTML = `
+        <div class="online-chapter-inline-wrap">
+          <span class="online-chapter-title-tag">Đã hiển thị hết các bài viết hiện có</span>
+          <button type="button" id="social-feed-more-button" class="online-chapter-next-button">
+            <span>Kéo thêm bài FB / Threads</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      `;
+      stream.appendChild(row);
+    }
+    row.querySelector('#social-feed-more-button')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      requestSocialFeedScrollMore(true);
+    });
+  }
+}
+
+function initSocialFeedBridge() {
+  document.documentElement.dataset.webReadApp = 'the-deceiver';
+
+  window.addEventListener('message', (event) => {
+    if (event.source !== window || !event.data || !event.data.type) return;
+    const data = event.data;
+
+    if (data.type === 'WEB_READ_EXTENSION_READY') {
+      socialFeedBridgeState.connected = true;
+      socialFeedBridgeState.counts = data.counts || socialFeedBridgeState.counts;
+      socialFeedBridgeState.socialTabs = data.socialTabs || [];
+      updateSocialFeedModalUI();
+      if (state.documentFileType === 'social') {
+        window.postMessage({ type: 'WEB_READ_REQUEST_SOCIAL_FEED' }, '*');
+      }
+      return;
+    }
+
+    if (data.type === 'WEB_READ_SOCIAL_FEED_DATA') {
+      socialFeedBridgeState.connected = true;
+      if (Array.isArray(data.posts)) {
+        socialFeedBridgeState.posts = data.posts;
+      }
+      socialFeedBridgeState.counts = data.counts || {
+        total: socialFeedBridgeState.posts.length,
+        facebook: socialFeedBridgeState.posts.filter(p => p.platform === 'facebook').length,
+        threads: socialFeedBridgeState.posts.filter(p => p.platform === 'threads').length
+      };
+      if (Array.isArray(data.socialTabs)) {
+        socialFeedBridgeState.socialTabs = data.socialTabs;
+      }
+      updateSocialFeedModalUI();
+      if (state.documentFileType === 'social') {
+        const added = appendUnseenSocialPosts(socialFeedBridgeState.posts);
+        if (added > 0) {
+          showPageFlipToast(`Đã đồng bộ thêm <b>${added} bài</b> mới từ News Feed.`);
+        }
+      }
+      return;
+    }
+
+    if (data.type === 'WEB_READ_SOCIAL_SCAN_RESULT' || data.type === 'WEB_READ_SOCIAL_SCROLL_RESULT') {
+      socialFeedBridgeState.isPullingMore = false;
+      const btn = document.getElementById('social-feed-more-button');
+      if (btn) {
+        btn.disabled = false;
+        btn.querySelector('span').textContent = 'Kéo thêm bài FB / Threads';
+      }
+      if (Array.isArray(data.posts)) {
+        socialFeedBridgeState.posts = data.posts;
+        socialFeedBridgeState.counts = data.counts || socialFeedBridgeState.counts;
+      }
+      updateSocialFeedModalUI();
+
+      if (data.reason === 'NO_SOCIAL_TAB') {
+        setSocialFeedStatusMsg('Chưa tìm thấy tab Facebook hoặc Threads đang mở trên trình duyệt!', 'error');
+      } else if (data.type === 'WEB_READ_SOCIAL_SCROLL_RESULT') {
+        setSocialFeedStatusMsg(`Đã cuộn lấy thêm ${data.addedCount || 0} bài mới.`);
+      } else {
+        setSocialFeedStatusMsg(`Đã quét xong, thu thập thêm ${data.addedCount || 0} bài mới.`);
+      }
+
+      if (state.documentFileType === 'social' && Array.isArray(data.posts)) {
+        appendUnseenSocialPosts(data.posts);
+      }
+      return;
+    }
+
+    if (data.type === 'WEB_READ_COMMENTS_RESULT') {
+      handleSocialCommentsResult(data);
+      return;
+    }
+
+    if (data.type === 'WEB_READ_SOCIAL_FEED_CLEARED') {
+      socialFeedBridgeState.posts = [];
+      socialFeedBridgeState.counts = { total: 0, facebook: 0, threads: 0 };
+      updateSocialFeedModalUI();
+      setSocialFeedStatusMsg('Đã xóa bộ nhớ tạm News Feed.');
+    }
+  });
+
+  // Ping extension (retry briefly in case content_reader loads slightly after)
+  window.postMessage({ type: 'WEB_READ_PING' }, '*');
+  setTimeout(() => window.postMessage({ type: 'WEB_READ_PING' }, '*'), 400);
+
+  const picker = document.getElementById('social-feed-picker');
+  const toggle = document.getElementById('social-feed-toggle');
+  const modal = document.getElementById('social-feed-modal');
+  const closeBtn = document.getElementById('social-feed-modal-close');
+
+  if (toggle) {
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openSocialFeedModal();
+    });
+  }
+  if (picker) {
+    picker.addEventListener('click', (e) => {
+      if (e.target.closest('#social-feed-toggle')) return;
+      openSocialFeedModal();
+    });
+    picker.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openSocialFeedModal();
+      }
+    });
+  }
+  if (closeBtn) closeBtn.addEventListener('click', closeSocialFeedModal);
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeSocialFeedModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal.classList.contains('show')) {
+        closeSocialFeedModal();
+      }
+    });
+
+    modal.querySelectorAll('.social-feed-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        modal.querySelectorAll('.social-feed-filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        socialFeedBridgeState.filter = btn.dataset.socialFilter || 'all';
+        updateSocialFeedModalUI();
+      });
+    });
+
+    document.getElementById('social-feed-btn-ping')?.addEventListener('click', () => {
+      window.postMessage({ type: 'WEB_READ_PING' }, '*');
+      window.postMessage({ type: 'WEB_READ_REQUEST_SOCIAL_FEED' }, '*');
+      setSocialFeedStatusMsg('Đang kiểm tra kết nối Extension...');
+    });
+    document.getElementById('social-btn-open-fb')?.addEventListener('click', () => {
+      if (socialFeedBridgeState.connected) {
+        window.postMessage({ type: 'WEB_READ_OPEN_SOCIAL_TAB', platform: 'facebook' }, '*');
+      } else {
+        window.open('https://www.facebook.com/', '_blank', 'noopener,noreferrer');
+      }
+    });
+    document.getElementById('social-btn-open-threads')?.addEventListener('click', () => {
+      if (socialFeedBridgeState.connected) {
+        window.postMessage({ type: 'WEB_READ_OPEN_SOCIAL_TAB', platform: 'threads' }, '*');
+      } else {
+        window.open('https://www.threads.com/', '_blank', 'noopener,noreferrer');
+      }
+    });
+    document.getElementById('social-btn-scan')?.addEventListener('click', () => {
+      if (!socialFeedBridgeState.connected) {
+        setSocialFeedStatusMsg('Bạn cần nạp thư mục extension/ vào Chrome/Edge trước.', 'error');
+        return;
+      }
+      setSocialFeedStatusMsg('Đang quét bài viết từ tab đang mở...');
+      window.postMessage({ type: 'WEB_READ_SOCIAL_SCAN_NOW', platform: socialFeedBridgeState.filter }, '*');
+    });
+    document.getElementById('social-btn-scroll')?.addEventListener('click', () => {
+      if (!socialFeedBridgeState.connected) {
+        setSocialFeedStatusMsg('Bạn cần nạp thư mục extension/ vào Chrome/Edge trước.', 'error');
+        return;
+      }
+      setSocialFeedStatusMsg('Đang cuộn tab Facebook/Threads để kéo thêm bài...');
+      window.postMessage({ type: 'WEB_READ_SOCIAL_SCROLL_MORE', platform: socialFeedBridgeState.filter }, '*');
+    });
+    document.getElementById('social-btn-clear')?.addEventListener('click', () => {
+      if (socialFeedBridgeState.connected) {
+        window.postMessage({ type: 'WEB_READ_SOCIAL_CLEAR' }, '*');
+      } else {
+        socialFeedBridgeState.posts = [];
+        socialFeedBridgeState.counts = { total: 0, facebook: 0, threads: 0 };
+        updateSocialFeedModalUI();
+      }
+    });
+    document.getElementById('social-btn-load-reader')?.addEventListener('click', () => {
+      loadSocialFeedIntoReader(socialFeedBridgeState.filter);
+    });
+  }
 }
 
 function hasLoadedDocument() {
@@ -7364,6 +7931,12 @@ function initEventListeners() {
         closeStoryImageViewer();
         return;
       }
+      const commentsViewerModal = document.getElementById('social-comments-viewer-modal');
+      if (commentsViewerModal && commentsViewerModal.classList.contains('show')) {
+        e.preventDefault();
+        closeSocialCommentsViewer();
+        return;
+      }
       if (workspaceModal && workspaceModal.classList.contains('show')) {
         e.preventDefault();
         closeWorkspacePersonalization(true);
@@ -8398,6 +8971,9 @@ function toggleBossKey() {
   if (typeof closeStoryImageViewer === 'function') {
     closeStoryImageViewer();
   }
+  if (typeof closeSocialCommentsViewer === 'function') {
+    closeSocialCommentsViewer();
+  }
   const isBossActive = !state.bossModeActive;
   state.bossModeActive = isBossActive;
 
@@ -8495,6 +9071,7 @@ function prepareDocumentLoad(file, documentId = '') {
   state.documentToc = [];
   state.documentImages = {};
   state.onlineStory = null;
+  state.socialFeedMeta = null;
   updateOnlineChapterNextButton(null, false);
   state.searchResults = [];
   state.searchResultCursor = -1;
@@ -10003,6 +10580,7 @@ function renderContinuousView(preserveActiveRow = false, targetScrollIdx = null,
     if (el) el.replaceChildren();
   });
   document.getElementById('online-chapter-next-row')?.remove();
+  document.getElementById('social-feed-more-row')?.remove();
 
   state.renderStartIndex = renderStart;
   state.renderedCount = renderStart;
@@ -10027,6 +10605,9 @@ function renderNextBatch(count = 100) {
   applyStyles();
   if (state.onlineStory) {
     updateOnlineChapterNextButton(getActiveScrollContainer());
+  }
+  if (state.documentFileType === 'social') {
+    updateSocialFeedMoreButton();
   }
 }
 
@@ -11314,10 +11895,18 @@ function handleContainerScroll(container) {
   if (distanceToBottom <= 1600 || container.scrollTop + container.clientHeight >= container.scrollHeight - 100) {
     if (state.renderedCount < state.allChunks.length) {
       renderNextBatch(state.BATCH_SIZE);
+    } else if (state.documentFileType === 'social') {
+      updateSocialFeedMoreButton();
+      if (distanceToBottom <= 260) {
+        requestSocialFeedScrollMore(false);
+      }
     }
   }
 
   updateOnlineChapterNextButton(container);
+  if (state.documentFileType === 'social') {
+    updateSocialFeedMoreButton();
+  }
 
   // 2. Viewport detection: detect current page from top third of viewport
   if (Date.now() < suppressScrollSyncUntil) return;
@@ -11556,24 +12145,40 @@ function escapeHtml(text) {
 }
 
 function formatPlainTextChunk(text) {
-  const raw = upgradeLegacyImagePlaceholder(String(text ?? '').normalize('NFC'));
-  if (!raw.includes('[[STEALTH_IMG:')) return raw;
-  return raw.replace(/\[\[STEALTH_IMG:([^|\]]+)\|([^\]]+)\]\]/g, '[$2]');
+  let raw = upgradeLegacyImagePlaceholder(String(text ?? '').normalize('NFC'));
+  if (raw.includes('[[STEALTH_IMG:')) {
+    raw = raw.replace(/\[\[STEALTH_IMG:([^|\]]+)\|([^\]]+)\]\]/g, '[$2]');
+  }
+  if (raw.includes('[[SOCIAL_COMMENTS:')) {
+    raw = raw.replace(/\[\[SOCIAL_COMMENTS:[^|\]]+\|([^|\]]+)\|[^\]]+\]\]/g, '[$1]');
+  }
+  return raw;
 }
 
 function formatChunkText(text) {
   const raw = upgradeLegacyImagePlaceholder(String(text ?? '').normalize('NFC'));
-  if (!raw.includes('[[STEALTH_IMG:')) {
+  if (!raw.includes('[[STEALTH_IMG:') && !raw.includes('[[SOCIAL_COMMENTS:')) {
     return escapeHtml(raw);
   }
   return raw
-    .split(/(\[\[STEALTH_IMG:[^\]]+\]\])/g)
+    .split(/(\[\[STEALTH_IMG:[^\]]+\]\]|\[\[SOCIAL_COMMENTS:[^\]]+\]\])/g)
     .map(part => {
-      const match = part.match(/^\[\[STEALTH_IMG:([^|\]]+)\|([^\]]+)\]\]$/);
-      if (!match) return escapeHtml(part);
-      const imgKey = match[1].trim();
-      const label = match[2].trim();
-      return `<a href="javascript:void(0)" class="stealth-inline-img-link" data-stealth-img-id="${escapeHtml(imgKey)}" data-stealth-img-label="${escapeHtml(label)}" title="Nhấp để mở xem hình ảnh minh họa (Nhấn ESC để đóng nhanh)"><svg class="stealth-inline-img-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><span class="stealth-inline-img-label">${escapeHtml(label)}</span><span class="stealth-inline-img-badge">Mở ảnh ↗</span></a>`;
+      const imgMatch = part.match(/^\[\[STEALTH_IMG:([^|\]]+)\|([^\]]+)\]\]$/);
+      if (imgMatch) {
+        const imgKey = imgMatch[1].trim();
+        const label = imgMatch[2].trim();
+        return `<a href="javascript:void(0)" class="stealth-inline-img-link" data-stealth-img-id="${escapeHtml(imgKey)}" data-stealth-img-label="${escapeHtml(label)}" title="Nhấp để mở xem hình ảnh minh họa (Nhấn ESC để đóng nhanh)"><svg class="stealth-inline-img-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg><span class="stealth-inline-img-label">${escapeHtml(label)}</span><span class="stealth-inline-img-badge">Mở ảnh ↗</span></a>`;
+      }
+      const cmtMatch = part.match(/^\[\[SOCIAL_COMMENTS:([^|\]]+)\|([^|\]]+)\|([^|\]]*)\|([^|\]]*)\|([^\]]*)\]\]$/);
+      if (cmtMatch) {
+        const postId = cmtMatch[1].trim();
+        const label = cmtMatch[2].trim();
+        const permalink = cmtMatch[3].trim();
+        const author = cmtMatch[4].trim();
+        const platform = cmtMatch[5].trim();
+        return `<a href="javascript:void(0)" class="social-inline-comments-link" data-post-id="${escapeHtml(postId)}" data-permalink="${escapeHtml(permalink)}" data-author="${escapeHtml(author)}" data-platform="${escapeHtml(platform)}" title="Nhấp để đọc các bình luận của bài viết (Nhấn ESC để đóng)"><span class="stealth-inline-img-label">${escapeHtml(label)}</span><span class="social-inline-comments-badge">Đọc ↗</span></a>`;
+      }
+      return escapeHtml(part);
     })
     .join('');
 }
@@ -11812,6 +12417,18 @@ async function openStoryImageViewer(imgKey, fallbackLabel = 'Hình ảnh minh h�
     if (titleEl && record.label) titleEl.textContent = record.label;
     if (statusEl) statusEl.style.display = 'none';
     if (imgEl) {
+      imgEl.referrerPolicy = 'no-referrer';
+      imgEl.onerror = () => {
+        if (imgEl.getAttribute('src') !== record.src) return;
+        imgEl.style.display = 'none';
+        if (statusEl) {
+          statusEl.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:420px;">
+            <span>Không tải được ảnh trực tiếp do hết hạn liên kết CDN hoặc chặn nhúng.</span>
+            <a href="${escapeHtml(record.src)}" target="_blank" rel="noopener noreferrer" style="padding:7px 14px;border-radius:8px;background:#0284c7;color:#fff;font-weight:600;text-decoration:none;">Mở ảnh gốc ở tab mới ↗</a>
+          </div>`;
+          statusEl.style.display = 'flex';
+        }
+      };
       imgEl.src = record.src;
       imgEl.alt = record.label || fallbackLabel;
       imgEl.style.display = 'block';
@@ -11845,20 +12462,226 @@ function closeStoryImageViewer() {
 // Global click delegation for inline story image links across all 22 themes
 document.addEventListener('click', (e) => {
   const imgLink = e.target?.closest?.('.stealth-inline-img-link');
-  if (!imgLink) return;
-  e.preventDefault();
-  e.stopPropagation();
+  if (imgLink) {
+    e.preventDefault();
+    e.stopPropagation();
 
-  const rowEl = imgLink.closest('[data-index]');
-  if (rowEl && rowEl.dataset.index !== undefined) {
-    const gIdx = parseInt(rowEl.dataset.index, 10);
-    if (!isNaN(gIdx)) setActiveRow(gIdx, false);
+    const rowEl = imgLink.closest('[data-index]');
+    if (rowEl && rowEl.dataset.index !== undefined) {
+      const gIdx = parseInt(rowEl.dataset.index, 10);
+      if (!isNaN(gIdx)) setActiveRow(gIdx, false);
+    }
+
+    const imgKey = imgLink.getAttribute('data-stealth-img-id') || '';
+    const label = imgLink.getAttribute('data-stealth-img-label') || 'Hình ảnh minh họa';
+    openStoryImageViewer(imgKey, label);
+    return;
   }
 
-  const imgKey = imgLink.getAttribute('data-stealth-img-id') || '';
-  const label = imgLink.getAttribute('data-stealth-img-label') || 'Hình ảnh minh họa';
-  openStoryImageViewer(imgKey, label);
+  const cmtLink = e.target?.closest?.('.social-inline-comments-link');
+  if (cmtLink) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const rowEl = cmtLink.closest('[data-index]');
+    let rowIdx = state.currentGlobalIndex;
+    if (rowEl && rowEl.dataset.index !== undefined) {
+      const gIdx = parseInt(rowEl.dataset.index, 10);
+      if (!isNaN(gIdx)) {
+        rowIdx = gIdx;
+        setActiveRow(gIdx, false);
+      }
+    }
+
+    const postId = cmtLink.getAttribute('data-post-id') || '';
+    const permalink = decodeURIComponent(cmtLink.getAttribute('data-permalink') || '');
+    const author = decodeURIComponent(cmtLink.getAttribute('data-author') || '');
+    const platform = cmtLink.getAttribute('data-platform') || 'threads';
+    openSocialCommentsViewer({ postId, permalink, author, platform, rowIndex: rowIdx });
+  }
 });
+
+// ==========================================================
+// SOCIAL COMMENTS VIEWER MODAL & INLINE INSERTION
+// ==========================================================
+function ensureSocialCommentsViewerModal() {
+  let modal = document.getElementById('social-comments-viewer-modal');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'social-comments-viewer-modal';
+  modal.className = 'stealth-img-viewer-overlay';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'social-comments-modal-title');
+
+  modal.innerHTML = `
+    <div class="social-comments-card">
+      <div class="social-comments-header">
+        <div class="social-comments-title" id="social-comments-modal-title">Bình luận bài viết</div>
+        <button type="button" class="modal-close-btn" id="social-comments-close" title="Đóng (ESC)">✕</button>
+      </div>
+      <div class="social-comments-body" id="social-comments-body"></div>
+      <div class="social-comments-footer">
+        <span>🛡️ Nhấn <b>ESC</b> để đóng nhanh • Hoặc chèn bình luận vào bảng để đọc trực tiếp</span>
+        <div class="social-comments-footer-actions">
+          <a href="#" target="_blank" rel="noopener noreferrer" id="social-comments-open-origin" class="online-story-secondary social-feed-mini-btn" style="text-decoration:none;">Mở bài gốc ↗</a>
+          <button type="button" id="social-comments-insert-btn" class="online-story-primary social-feed-mini-btn" disabled>📥 Chèn vào dòng bên dưới</button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeSocialCommentsViewer();
+  });
+  modal.querySelector('#social-comments-close')?.addEventListener('click', closeSocialCommentsViewer);
+  modal.querySelector('#social-comments-insert-btn')?.addEventListener('click', () => {
+    const req = socialFeedBridgeState.activeCommentRequest;
+    if (!req) return;
+    const comments = socialFeedBridgeState.commentsByPostId[req.postId] || [];
+    insertSocialCommentsBelowRow(req.rowIndex, comments);
+    closeSocialCommentsViewer();
+  });
+
+  return modal;
+}
+
+function closeSocialCommentsViewer() {
+  const modal = document.getElementById('social-comments-viewer-modal');
+  if (modal) modal.classList.remove('show');
+  socialFeedBridgeState.activeCommentRequest = null;
+}
+
+function renderSocialCommentsBody(postId, comments, statusMsg = '') {
+  const body = document.getElementById('social-comments-body');
+  const insertBtn = document.getElementById('social-comments-insert-btn');
+  if (!body) return;
+
+  const post = (socialFeedBridgeState.posts || []).find(p => p.id === postId);
+  const summaryHtml = post
+    ? `<div class="social-comments-post-summary"><b>${escapeHtml(post.author || 'Tác giả')}</b>${post.timeText ? ` (${escapeHtml(post.timeText)})` : ''}: ${escapeHtml(post.text || '')}</div>`
+    : '';
+
+  if (statusMsg) {
+    body.innerHTML = `${summaryHtml}<div class="social-comment-item" style="text-align:center;color:#64748b;">${escapeHtml(statusMsg)}</div>`;
+    if (insertBtn) insertBtn.disabled = true;
+    return;
+  }
+
+  if (!Array.isArray(comments) || comments.length === 0) {
+    body.innerHTML = `${summaryHtml}<div class="social-comment-item" style="text-align:center;color:#64748b;">Chưa lấy được bình luận nào (hoặc bài viết chưa có bình luận công khai). Bạn có thể bấm <b>Mở bài gốc ↗</b> để xem trực tiếp.</div>`;
+    if (insertBtn) insertBtn.disabled = true;
+    return;
+  }
+
+  if (insertBtn) insertBtn.disabled = false;
+  body.innerHTML = summaryHtml + comments.map((c, idx) => {
+    const imgs = Array.isArray(c.images) ? c.images : [];
+    const imgHtml = imgs.map((img, i) => {
+      const key = `social_cmt_${c.id || `${postId}_${idx}`}_${i}`;
+      state.documentImages[key] = { src: img.url, label: `Ảnh bình luận — ${c.author || 'Người dùng'}`, fileName: `${key}.jpg`, page: 1 };
+      return `<div><a href="javascript:void(0)" class="stealth-inline-img-link" data-stealth-img-id="${escapeHtml(key)}" data-stealth-img-label="${escapeHtml(state.documentImages[key].label)}"><span class="stealth-inline-img-label">📷 Xem ảnh bình luận</span><span class="stealth-inline-img-badge">Mở ảnh ↗</span></a></div>`;
+    }).join('');
+    return `<div class="social-comment-item">
+      <div class="social-comment-meta">
+        <span>${escapeHtml(c.author || 'Người dùng')}</span>
+        ${c.timeText ? `<span class="social-comment-time">• ${escapeHtml(c.timeText)}</span>` : ''}
+      </div>
+      <div class="social-comment-text">${escapeHtml(c.text || '')}</div>
+      ${imgHtml}
+    </div>`;
+  }).join('');
+}
+
+function openSocialCommentsViewer({ postId, permalink, author, platform, rowIndex }) {
+  const modal = ensureSocialCommentsViewerModal();
+  socialFeedBridgeState.activeCommentRequest = { postId, permalink, author, platform, rowIndex };
+
+  const titleEl = document.getElementById('social-comments-modal-title');
+  if (titleEl) {
+    titleEl.textContent = `Bình luận • ${author || (platform === 'threads' ? 'Threads' : 'Facebook')}`;
+  }
+  const openOriginEl = document.getElementById('social-comments-open-origin');
+  if (openOriginEl) {
+    openOriginEl.href = permalink || '#';
+    openOriginEl.style.display = permalink ? 'inline-flex' : 'none';
+  }
+
+  modal.classList.add('show');
+
+  const cached = socialFeedBridgeState.commentsByPostId[postId];
+  if (Array.isArray(cached) && cached.length > 0) {
+    renderSocialCommentsBody(postId, cached);
+    return;
+  }
+
+  if (document.documentElement.dataset.socialExtensionReady !== '1' && !socialFeedBridgeState.connected) {
+    renderSocialCommentsBody(postId, [], 'Cần bật Extension để tải bình luận ngầm, hoặc bấm "Mở bài gốc ↗" ở góc dưới.');
+    return;
+  }
+
+  renderSocialCommentsBody(postId, [], 'Đang mở tab nền đọc bình luận (không che màn hình làm việc)...');
+  window.postMessage({
+    type: 'WEB_READ_FETCH_COMMENTS',
+    postId,
+    permalink,
+    author,
+    platform
+  }, '*');
+}
+
+function handleSocialCommentsResult(data) {
+  const postId = data.postId;
+  const comments = Array.isArray(data.comments) ? data.comments : [];
+  if (postId && comments.length > 0) {
+    socialFeedBridgeState.commentsByPostId[postId] = comments;
+  }
+  if (socialFeedBridgeState.activeCommentRequest?.postId === postId) {
+    renderSocialCommentsBody(postId, comments);
+  }
+}
+
+function insertSocialCommentsBelowRow(rowIndex, comments) {
+  if (!Array.isArray(comments) || comments.length === 0 || !state.allChunks.length) return;
+  const insertAt = Math.min(Math.max(0, Number(rowIndex) || 0) + 1, state.allChunks.length);
+  const newLines = comments.map((c, idx) => {
+    const who = String(c.author || 'Người dùng').trim();
+    const t = c.timeText ? ` • ${String(c.timeText).trim()}` : '';
+    const txt = String(c.text || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+    const imgs = Array.isArray(c.images) ? c.images : [];
+    const imgTokens = imgs.map((img, i) => {
+      const k = `social_cmt_${c.id || idx}_${i}`;
+      state.documentImages[k] = { src: img.url, label: `Ảnh bình luận — ${who}`, fileName: `${k}.jpg`, page: 1 };
+      return ` [[STEALTH_IMG:${k}|📷 Ảnh bình luận]]`;
+    }).join('');
+    return `  ↳ [💬 ${who}${t}] ${txt}${imgTokens}`;
+  });
+
+  const before = state.allChunks.slice(0, insertAt);
+  const inserted = newLines.map(text => ({ text, page: 1, indexInPage: 0, globalIndex: 0 }));
+  const after = state.allChunks.slice(insertAt);
+  const merged = before.concat(inserted, after);
+
+  state.pageStartIndices = {};
+  merged.forEach((chunk, i) => {
+    const page = 1 + Math.floor(i / TEXT_CHUNKS_PER_PAGE);
+    if (state.pageStartIndices[page] === undefined) state.pageStartIndices[page] = i;
+    chunk.page = page;
+    chunk.indexInPage = i % TEXT_CHUNKS_PER_PAGE;
+    chunk.globalIndex = i;
+  });
+  state.allChunks = merged;
+  state.totalPages = Math.max(1, 1 + Math.floor((merged.length - 1) / TEXT_CHUNKS_PER_PAGE));
+  state.loadedPages = state.totalPages;
+  state.rawText = merged.map(c => c.text).join('\n');
+
+  renderContinuousView(false, Math.max(0, insertAt - 1), false);
+  persistDocumentCache().catch(() => {});
+  showPageFlipToast(`Đã chèn <b>${comments.length} bình luận</b> vào ngay bên dưới dòng đang đọc.`);
+}
 
 let toastTimer = null;
 function showPageFlipToast(msg) {

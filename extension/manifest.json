@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "The Deceiver - Facebook & Threads Feed Sync",
+  "version": "1.0.0",
+  "description": "Đồng bộ News Feed từ tab Facebook và Threads đã đăng nhập vào giao diện đọc ngụy trang (Excel, Google Sheets, Workflow ERP...)",
+  "permissions": [
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://*.facebook.com/*",
+    "*://*.threads.net/*",
+    "*://*.threads.com/*"
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Đồng bộ Facebook & Threads Feed",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://*.facebook.com/*",
+        "*://*.threads.net/*",
+        "*://*.threads.com/*"
+      ],
+      "js": [
+        "content_social.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ],
+      "js": [
+        "content_reader.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

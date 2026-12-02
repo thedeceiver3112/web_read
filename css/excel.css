@@ -16,15 +16,20 @@
    ========================================================================== */
 
 /* 1. EXCEL TITLE BAR (#107c41) */
+body.theme-excel .theme-header-container.excel-only {
+  background-color: #f3f2f1 !important;
+  flex-direction: column !important;
+}
+
 body.theme-excel .excel-title-bar {
   background-color: #107c41 !important;
   color: #ffffff !important;
-  height: 38px !important;
-  min-height: 38px !important;
+  height: 36px !important;
+  min-height: 36px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  padding: 0 10px 0 12px !important;
+  padding: 0 4px 0 8px !important;
   flex-shrink: 0 !important;
   font-size: 12px !important;
   font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
@@ -119,22 +124,23 @@ body.theme-excel .excel-title-bar .left-section {
 }
 
 .excel-title-bar .search-box {
-  background-color: rgba(255, 255, 255, 0.22) !important;
+  background-color: rgba(255, 255, 255, 0.72) !important;
   border-radius: 4px !important;
-  height: 26px !important;
+  height: 24px !important;
   width: 100% !important;
   max-width: 440px !important;
   display: flex !important;
   align-items: center !important;
   padding: 0 10px !important;
   gap: 8px !important;
-  color: #ffffff !important;
-  transition: background-color 0.15s;
+  color: #1b5e3a !important;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .excel-title-bar .search-box:hover,
 .excel-title-bar .search-box:focus-within {
-  background-color: rgba(255, 255, 255, 0.32) !important;
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
 
 .excel-title-bar .search-box input {
@@ -143,32 +149,38 @@ body.theme-excel .excel-title-bar .left-section {
   background: transparent !important;
   width: 100% !important;
   font-size: 12px !important;
-  color: #ffffff !important;
+  color: #1b5e3a !important;
 }
 
 .excel-title-bar .search-box input::placeholder {
-  color: rgba(255, 255, 255, 0.75) !important;
+  color: #2c6244 !important;
 }
 
 .excel-title-bar .right-window-controls {
   display: flex !important;
   align-items: center !important;
-  gap: 8px !important;
+  gap: 6px !important;
 }
 
 .excel-user-avatar {
-  background-color: #004e32;
+  background-color: #c2007d;
   color: #ffffff;
-  width: 25px;
-  height: 25px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 11px;
+  font-weight: 600;
+  font-size: 10.5px;
   cursor: pointer;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: none;
+  margin-right: 4px;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+.excel-user-avatar:hover {
+  filter: brightness(1.08);
+  transform: scale(1.04);
 }
 
 .excel-title-bar .win-btn {
@@ -193,15 +205,15 @@ body.theme-excel .excel-title-bar .left-section {
   background-color: #c42b1c !important;
 }
 
-/* 2. EXCEL RIBBON TABS BAR (#FFFFFF) */
+/* 2. EXCEL RIBBON TABS BAR (#F3F2F1) */
 body.theme-excel .excel-ribbon-tabs {
-  background-color: #ffffff !important;
+  background-color: #f3f2f1 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  border-bottom: 1px solid #e1dfdd !important;
-  height: 31px !important;
-  padding: 0 10px 0 6px !important;
+  border-bottom: none !important;
+  height: 30px !important;
+  padding: 0 8px 0 8px !important;
   flex-shrink: 0 !important;
   font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
@@ -215,58 +227,66 @@ body.theme-excel .excel-ribbon-tabs {
 body.theme-excel .excel-ribbon-tabs .tab-item {
   background: transparent !important;
   border: none !important;
-  padding: 0 11px !important;
+  padding: 0 10px !important;
   font-size: 12px !important;
   color: #323130 !important;
   cursor: pointer !important;
-  border-bottom: 2px solid transparent !important;
+  border-bottom: 2.5px solid transparent !important;
   height: 100% !important;
   display: flex !important;
   align-items: center !important;
   font-family: inherit !important;
+  transition: background-color 0.1s ease, color 0.1s ease;
 }
 
 body.theme-excel .excel-ribbon-tabs .tab-item:hover {
-  background-color: #f3f2f1 !important;
+  background-color: rgba(0, 0, 0, 0.04) !important;
 }
 
 body.theme-excel .excel-ribbon-tabs .tab-item.active {
   color: #107c41 !important;
   font-weight: 600 !important;
-  border-bottom: 2px solid #107c41 !important;
+  border-bottom: 2.5px solid #107c41 !important;
 }
 
 .excel-share-btn {
   background-color: #107c41;
   color: #ffffff;
   border: none;
-  border-radius: 3px;
-  height: 24px;
+  border-radius: 4px;
+  height: 23px;
   padding: 0 10px;
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.12s;
+  transition: background-color 0.12s ease, transform 0.08s ease;
 }
 
 .excel-share-btn:hover {
-  background-color: #0f703b;
+  background-color: #0e6b38;
+}
+.excel-share-btn:active {
+  transform: scale(0.97);
 }
 
-/* 3. EXCEL RIBBON BODY (#FFFFFF, 8 GROUPS) */
+/* 3. EXCEL RIBBON BODY (WHITE FLOATING CARD OVER #F3F2F1) */
 body.theme-excel .excel-ribbon-body {
   background-color: #ffffff !important;
-  border-bottom: 1px solid #d0d0d0 !important;
+  border: 1px solid #e1dfdd !important;
+  border-radius: 6px !important;
+  margin: 0 8px 5px 8px !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
   padding: 4px 6px 2px 6px !important;
   display: flex !important;
   align-items: stretch !important;
   flex-shrink: 0 !important;
-  height: 96px !important;
+  height: 92px !important;
   overflow-x: auto !important;
   user-select: none !important;
+  position: relative !important;
   font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
 }
 
@@ -283,7 +303,7 @@ body.theme-excel .ribbon-group {
   flex-direction: column !important;
   justify-content: space-between !important;
   border-right: 1px solid #e1dfdd !important;
-  padding: 0 6px !important;
+  padding: 0 5px !important;
   height: 100% !important;
   position: relative !important;
   flex-shrink: 0 !important;
@@ -509,90 +529,128 @@ body.theme-excel .tool-btn.active-toggle {
   border-color: #e1dfdd;
 }
 
-/* Styles Gallery */
-.styles-actions-col {
+/* Styles Gallery (Normal, Bad, Good, Neutral, Calculation, Check Cell) */
+.ribbon-btn-stacked {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-}
-
-.style-action-btn {
-  display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 3px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 2px;
-  height: 28px;
-  padding: 0 6px;
-  font-size: 11px;
+  border-radius: 3px;
+  height: 64px;
+  padding: 2px 5px;
+  font-size: 10.5px;
+  line-height: 1.15;
   color: #323130;
   cursor: pointer;
+  text-align: center;
   white-space: nowrap;
+  transition: background-color 0.1s ease, border-color 0.1s ease, transform 0.06s ease;
 }
-.style-action-btn:hover {
+.ribbon-btn-stacked:hover {
   background-color: #f3f2f1;
   border-color: #e1dfdd;
 }
-
-.styles-gallery-wrap {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.ribbon-btn-stacked:active {
+  transform: scale(0.97);
 }
 
-.style-card {
-  width: 60px;
-  height: 48px;
-  border: 1px solid #c8c6c4;
+.styles-gallery-box {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid #d2d0ce;
+  border-radius: 3px;
+  background: #ffffff;
+  padding: 3px;
+  gap: 2px;
+  height: 54px;
+  align-self: center;
+}
+
+.styles-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  grid-template-rows: repeat(2, 22px);
+  gap: 2px;
+}
+
+.cell-style-pill {
+  border: 1px solid transparent;
   border-radius: 2px;
-  display: flex;
-  flex-direction: column;
+  padding: 0 6px;
+  font-size: 11px;
+  text-align: left;
   cursor: pointer;
+  white-space: nowrap;
   overflow: hidden;
-  font-size: 9.5px;
+  text-overflow: ellipsis;
+  transition: transform 0.08s ease, box-shadow 0.1s ease;
 }
-.style-card:hover {
-  border-color: #107c41;
+.cell-style-pill:hover {
+  box-shadow: 0 0 0 1px #107c41;
+  z-index: 1;
+}
+.cell-style-pill:active {
+  transform: scale(0.98);
 }
 
-.style-card-header {
-  height: 24px;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 600;
-}
-.style-card-header.accent4 { background-color: #7030A0; }
-.style-card-header.accent5 { background-color: #00B0F0; }
-.style-card-header.accent6 { background-color: #ED7D31; }
-
-.style-card-body {
-  height: 24px;
+.cell-style-pill.style-normal {
   background: #ffffff;
   color: #323130;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-top: 1px solid #e1dfdd;
+  border-color: #0078d4;
+}
+.cell-style-pill.style-bad {
+  background: #ffc7ce;
+  color: #9c0006;
+}
+.cell-style-pill.style-good {
+  background: #c6efce;
+  color: #006100;
+}
+.cell-style-pill.style-neutral {
+  background: #ffeb9c;
+  color: #9c6500;
+}
+.cell-style-pill.style-calc {
+  background: #f2f2f2;
+  color: #fa7d00;
+  font-weight: 700;
+  border-color: #d9d9d9;
+}
+.cell-style-pill.style-check {
+  background: #a5a5a5;
+  color: #ffffff;
+  font-weight: 700;
+  border-color: #7f7f7f;
 }
 
 .gallery-down-btn {
-  background: transparent;
-  border: 1px solid #c8c6c4;
+  background: #fafafa;
+  border: 1px solid #e1dfdd;
   border-radius: 2px;
-  width: 16px;
-  height: 48px;
+  width: 15px;
+  height: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
   color: #605e5c;
   cursor: pointer;
 }
 .gallery-down-btn:hover {
-  background-color: #f3f2f1;
+  background-color: #edebe9;
+}
+
+.ribbon-group-last {
+  position: relative !important;
+  padding-right: 18px !important;
+}
+.ribbon-group-last .ribbon-collapse-btn {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  margin-left: 0;
 }
 
 /* Cells & Editing Groups */
@@ -674,45 +732,50 @@ body.theme-excel .tool-btn.active-toggle {
 
 /* 4. FORMULA BAR CONTAINER */
 body.theme-excel .excel-formula-bar-container {
-  height: 28px !important;
-  border-bottom: 1px solid #d0d0d0 !important;
-  background-color: #ffffff !important;
+  height: 30px !important;
+  border-bottom: 1px solid #d2d0ce !important;
+  background-color: #f3f2f1 !important;
   display: flex !important;
   align-items: center !important;
   flex-shrink: 0 !important;
   font-size: 12px !important;
   font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif !important;
-  padding: 0 8px !important;
+  padding: 3px 8px !important;
+  gap: 4px !important;
+  box-sizing: border-box !important;
 }
 
 body.theme-excel .name-box {
-  width: 64px !important;
-  height: 100% !important;
+  width: 68px !important;
+  height: 22px !important;
   display: flex !important;
   align-items: center !important;
   justify-content: space-between !important;
-  padding: 0 4px 0 6px !important;
-  font-weight: 500 !important;
+  padding: 0 6px !important;
+  font-weight: 400 !important;
   color: #323130 !important;
   background: #ffffff !important;
-  font-size: 12px !important;
-  border-right: none !important;
+  font-size: 11.5px !important;
+  border: 1px solid #e1dfdd !important;
+  border-radius: 3px !important;
 }
 
 .name-box-splitter {
   color: #a19f9d;
   font-size: 13px;
-  margin: 0 4px;
+  margin: 0 2px;
   user-select: none;
 }
 
 body.theme-excel .formula-actions {
   display: flex !important;
   align-items: center !important;
-  gap: 4px !important;
+  gap: 5px !important;
   padding: 0 6px !important;
-  height: 100% !important;
-  border-right: none !important;
+  height: 22px !important;
+  background: #ffffff !important;
+  border: 1px solid #e1dfdd !important;
+  border-radius: 3px !important;
 }
 
 body.theme-excel .formula-btn {
@@ -739,9 +802,12 @@ body.theme-excel .fx-symbol {
 
 body.theme-excel .formula-input-wrapper {
   flex: 1 !important;
-  height: 100% !important;
+  height: 22px !important;
   display: flex !important;
   align-items: center !important;
+  background: #ffffff !important;
+  border: 1px solid #e1dfdd !important;
+  border-radius: 3px !important;
 }
 
 body.theme-excel .formula-input {
