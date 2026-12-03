@@ -9056,6 +9056,7 @@ function prepareDocumentLoad(file, documentId = '') {
     documentToc: state.documentToc,
     documentImages: state.documentImages,
     onlineStory: state.onlineStory,
+    rawText: state.rawText,
     currentGlobalIndex: state.currentGlobalIndex
   };
   const loadToken = ++state.pdfLoadToken;
@@ -9072,6 +9073,7 @@ function prepareDocumentLoad(file, documentId = '') {
   state.documentImages = {};
   state.onlineStory = null;
   state.socialFeedMeta = null;
+  state.rawText = '';
   updateOnlineChapterNextButton(null, false);
   state.searchResults = [];
   state.searchResultCursor = -1;
@@ -9617,6 +9619,7 @@ async function processEpubFile(file, documentId = '') {
 
     const pagesData = {};
     const toc = [];
+    const rawTextParts = [];
     let pageNum = 1;
     let totalTextLength = 0;
 
@@ -9704,6 +9707,7 @@ async function processEpubFile(file, documentId = '') {
       };
 
       const chapter = extractTextFromEpubHtml(chapterHtml, resolveEpubImageToken);
+      if (chapter.text.trim()) rawTextParts.push(chapter.text);
 
       if (pendingChapterImages.length > 0) {
         await Promise.all(pendingChapterImages.map(async (item) => {
@@ -9750,6 +9754,7 @@ async function processEpubFile(file, documentId = '') {
     state.loadedPages = totalPages;
     state.isPdfProcessing = false;
     state.documentToc = toc;
+    state.rawText = rawTextParts.join('\n\n');
     initStoryFromPages(pagesData, totalPages, 1);
     state.documentToc = toc.map(item => ({ ...item, globalIndex: state.pageStartIndices[item.page] || 0 }));
     persistDocumentCache().catch(() => {});

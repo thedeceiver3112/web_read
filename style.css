@@ -18389,6 +18389,53 @@ body.theme-chatgpt.dark-mode [data-stealth-key]:focus {
   -webkit-overflow-scrolling: touch;
 }
 .reader-tools-content:focus-visible { outline: 2px solid #0969da; outline-offset: -3px; }
+/* Material-inspired surfaces and controls for the reader settings dialog. */
+#reader-tools-modal .reader-tools-dialog {
+  font-family: Roboto, 'Segoe UI', Arial, sans-serif;
+  color: #202124;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: 0 24px 64px #18243833, 0 4px 16px #1824381a;
+}
+#reader-tools-modal .reader-tools-header { padding: 16px 24px; border-color: #e8eaed; }
+#reader-tools-modal .reader-tools-header strong { font-size: 20px; font-weight: 600; }
+#reader-tools-modal .reader-tools-heading-icon { background: #e8f0fe; color: #1967d2; border-radius: 12px; width: 44px; height: 44px; }
+#reader-tools-modal .reader-tools-icon-button { border-radius: 50%; width: 40px; height: 40px; }
+#reader-tools-modal .reader-tools-tabs { background: #f8fafd; border-color: #e8eaed; padding: 20px 12px; }
+#reader-tools-modal .reader-tools-tabs button { border: 0; border-radius: 24px; min-height: 44px; padding: 10px 14px; }
+#reader-tools-modal .reader-tools-tabs button.active { background: #d3e3fd; color: #0842a0; box-shadow: none; }
+#reader-tools-modal .reader-tools-tab-group + .reader-tools-tab-group { border-color: #e8eaed; margin-top: 20px; padding-top: 20px; }
+#reader-tools-modal .reader-tools-panel-header { padding: 24px 28px 18px; border-color: #e8eaed; }
+#reader-tools-modal .reader-tools-panel-header h2 { font-size: 19px; font-weight: 600; }
+#reader-tools-modal .reader-tools-panel-header p { margin-top: 6px; font-size: 13px; }
+#reader-tools-modal .reader-tools-content { padding: 24px 28px; scrollbar-width: thin; scrollbar-color: #c4c7c5 transparent; }
+#reader-tools-modal .unav-layout-section + .unav-layout-section { margin-top: 24px !important; padding-top: 24px; border-color: #e8eaed; }
+#reader-tools-modal .unav-layout-section-label { font-size: 13px; font-weight: 600; text-transform: none; letter-spacing: 0; margin-bottom: 12px; }
+#reader-tools-modal .unav-layout-card-option { padding: 16px; margin-bottom: 10px; border: 1px solid #dadce0; border-radius: 12px; background: #fff; box-shadow: none; transition: background-color .15s, border-color .15s; }
+#reader-tools-modal .unav-layout-card-option:hover { background: #f8fafd; border-color: #8ab4f8; }
+#reader-tools-modal .unav-layout-card-option.active { background: #edf3fe; border-color: #1967d2; box-shadow: inset 0 0 0 1px #1967d2; }
+#reader-tools-modal .unav-layout-card-title { font-size: 14px; line-height: 1.5; color: #202124; }
+#reader-tools-modal .unav-layout-card-title strong { font-weight: 500; }
+#reader-tools-modal .unav-dropdown-check { width: 18px; height: 18px; flex: 0 0 18px; border: 2px solid #747775; border-radius: 50%; font-size: 0; box-sizing: border-box; }
+#reader-tools-modal .active > .unav-layout-card-title .unav-dropdown-check { border: 5px solid #1967d2; background: #fff; }
+#reader-tools-modal .unav-layout-card-desc { font-size: 12px; line-height: 1.6; color: #5f6368; margin-top: 4px; }
+#reader-tools-modal .unav-layout-pills-row { gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+#reader-tools-modal .unav-layout-pill-btn { min-height: 36px; padding: 7px 14px; border: 1px solid #dadce0; border-radius: 18px; background: #fff; color: #3c4043; font-size: 12px; font-weight: 500; box-shadow: none; }
+#reader-tools-modal .unav-layout-pill-btn:hover { background: #f1f3f4; }
+#reader-tools-modal .unav-layout-pill-btn.active { background: #d3e3fd; border-color: #a8c7fa; color: #0842a0; }
+#reader-tools-modal .unav-layout-select { height: 48px; border: 1px solid #9aa0a6; border-radius: 8px; padding: 10px 12px; font: inherit; font-size: 14px; background: #fff; }
+#reader-tools-modal .unav-layout-select:focus { outline: 2px solid #1967d2; outline-offset: -2px; border-color: #1967d2; box-shadow: none; }
+#reader-tools-modal .unav-layout-checkbox-item { gap: 12px; font-size: 13px; line-height: 1.6; }
+#reader-tools-modal .unav-layout-checkbox-item input { width: 18px; height: 18px; accent-color: #1967d2; flex-shrink: 0; }
+#reader-tools-modal .reader-tools-preview-box { border: 1px solid #e1e5eb; border-radius: 12px; background: #f8fafd; padding: 20px; box-shadow: none; }
+@media (max-width: 700px) {
+  #reader-tools-modal .reader-tools-dialog { border-radius: 0; }
+  #reader-tools-modal .reader-tools-header { padding: 12px 16px; }
+  #reader-tools-modal .reader-tools-panel-header,
+  #reader-tools-modal .reader-tools-content { padding: 16px; }
+  #reader-tools-modal .reader-tools-tabs { padding: 8px; }
+  #reader-tools-modal .reader-tools-tab-group + .reader-tools-tab-group { margin-top: 0; padding-top: 0; }
+}
 .reader-tools-storage { margin-bottom: 12px; color: #656d76; font-size: 12px; }
 .reader-tools-list { display: grid; gap: 8px; padding-bottom: 8px; }
 .reader-tools-item { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 1px solid #d8dee4; border-radius: 8px; background: #fff; }

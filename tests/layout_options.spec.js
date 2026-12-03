@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const JSZip = require('jszip');
 
 function makeRawLineTextFile() {
   const lines = [
@@ -12,6 +13,18 @@ function makeRawLineTextFile() {
     name: 'truyen-ngan.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from(lines.join('\n'), 'utf8')
+  };
+}
+
+async function makeEpubFile(name, content) {
+  const zip = new JSZip();
+  zip.file('META-INF/container.xml', '<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  zip.file('OEBPS/content.opf', '<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><manifest><item id="chapter" href="chapter.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="chapter"/></spine></package>');
+  zip.file('OEBPS/chapter.xhtml', `<html xmlns="http://www.w3.org/1999/xhtml"><body><h1>${name}</h1><p>${content}</p></body></html>`);
+  return {
+    name: `${name}.epub`,
+    mimeType: 'application/epub+zip',
+    buffer: await zip.generateAsync({ type: 'nodebuffer' })
   };
 }
 
@@ -92,5 +105,35 @@ test.describe('Layout & Line Customizer Options', () => {
     // 7. Switch to Excel theme and verify section-break-row is also absent
     await page.goto('/excel.html');
     await expect(page.locator('.section-break-row')).toHaveCount(0);
+  });
+
+  test('keeps the active EPUB content when rechunking after another book', async ({ page }) => {
+    await page.goto('/googlesheets.html');
+
+    await page.locator('#file-pdf-input').setInputFiles({
+      name: 'truyen-cu.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.from('NOI_DUNG_TRUYEN_CU. Chi tiet chi thuoc truyen cu.', 'utf8')
+    });
+    await expect(page.locator('#loading-spinner')).toBeHidden({ timeout: 15000 });
+
+    const epub = await makeEpubFile(
+      'Nhung Tu Nhan Cua Dia Ly',
+      'NOI_DUNG_TRUYEN_DIA_LY. Bien gioi va dia hinh anh huong den cac quoc gia.'
+    );
+    await page.locator('#file-pdf-input').setInputFiles(epub);
+    await expect(page.locator('#loading-spinner')).toBeHidden({ timeout: 15000 });
+    await expect(page.locator('#univ-file-name')).toContainText('Nhung Tu Nhan Cua Dia Ly.epub');
+    await expect(page.locator('#story-tbody')).toContainText('NOI_DUNG_TRUYEN_DIA_LY');
+
+    await page.locator('#univ-btn-layout-options').click();
+    await page.locator('#univ-layout-dropdown-menu [data-chunk-mode="sentence"]').click();
+
+    await expect(page.locator('#univ-file-name')).toContainText('Nhung Tu Nhan Cua Dia Ly.epub');
+    await expect(page.locator('#story-tbody')).toContainText('NOI_DUNG_TRUYEN_DIA_LY');
+    await expect(page.locator('#story-tbody')).not.toContainText('NOI_DUNG_TRUYEN_CU');
+    const rawText = await page.evaluate(() => state.rawText);
+    expect(rawText).toContain('NOI_DUNG_TRUYEN_DIA_LY');
+    expect(rawText).not.toContain('NOI_DUNG_TRUYEN_CU');
   });
 });
