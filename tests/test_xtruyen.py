@@ -48,18 +48,31 @@ class XTruyenTests(unittest.TestCase):
 
     @patch.object(x, '_request')
     def test_search_filters_author_external_links_and_decorations(self, request):
-        request.return_value = json.dumps({'success': True, 'data': [
-            {'title': 'Mao Sơn (4143 chương) FULL', 'url': 'https://xtruyen.vn/truyen/mao-son/'},
-            {'title': 'Tác giả', 'url': 'https://xtruyen.vn/tacgia/author'},
-            {'title': 'External', 'url': 'https://evil.test/truyen/evil/'},
-            {'title': 'Again', 'url': 'https://xtruyen.vn/truyen/mao-son/'},
-        ]})
+        request.return_value = '<article class="xt-archive-item"><h3 class="xt-archive-title">' \
+            '<a href="/truyen/mao-son/">Mao Sơn</a></h3></article>' \
+            '<article class="xt-archive-item"><h3 class="xt-archive-title">' \
+            '<a href="https://evil.test/truyen/evil/">External</a></h3></article>'
         result = x.fetch_xtruyen('search', {'q': 'mao sơn'})
         self.assertEqual(len(result['data']), 1)
         self.assertEqual(result['data'][0]['title'], 'Mao Sơn')
         self.assertEqual(result['data'][0]['source'], 'xtruyen')
-        self.assertEqual(request.call_args.args[0], '/wp-admin/admin-ajax.php')
-        self.assertEqual(request.call_args.args[1], {'action': 'wp-manga-search-manga', 'title': 'mao sơn'})
+        self.assertEqual(request.call_args.args[0], '/')
+        self.assertEqual(request.call_args.kwargs['query'], {'s': 'mao sơn'})
+
+    @patch.object(x, '_request')
+    def test_current_lazy_chapter_groups(self, request):
+        html = '<h1 class="xt-story-title">Book</h1><section id="chapterListSection" ' \
+            'data-post-id="123" data-slug="book"><details class="chap-group" ' \
+            'data-offset="0" data-limit="100"><summary>Chương 1 - 2</summary></details></section>'
+        rows = {'ok': True, 'items': [
+            {'slug': f'chuong-{n}', 'url': f'/truyen/book/chuong-{n}/', 'title': f'Chương {n}'}
+            for n in (1, 2)]}
+        request.side_effect = [html, json.dumps(rows)]
+        data = x.fetch_xtruyen('story', {'story': 'book'})['data']
+        self.assertEqual((data['chapter_count'], data['chapter_pages']), (2, 1))
+        self.assertEqual([c['chapter_id'] for c in data['chapters']], ['chuong-1', 'chuong-2'])
+        self.assertEqual(request.call_args.args[0], '/api/web/chapters')
+        self.assertEqual(request.call_args.kwargs['query']['post_id'], '123')
 
     @patch.object(x, '_request')
     def test_paged_toc_loads_actual_ids_and_last_group_without_guessing(self, request):
@@ -108,6 +121,18 @@ class XTruyenTests(unittest.TestCase):
             result = proxy._fetch_upstream('search', {'q': 'book', 'source': 'all'})
             self.assertEqual(result['data'][0]['source'], 's1')
             backup.assert_not_called()
+
+    @patch('online_story_proxy.fetch_xtruyen', side_effect=RuntimeError('upstream_unavailable'))
+    @patch('online_story_proxy._fetch_truyenfull')
+    def test_empty_primary_survives_backup_failure(self, primary, backup):
+        with patch.dict(os.environ, {'ONLINE_STORY_UPSTREAM_BASE': 'https://truyenfull.live', 'ONLINE_STORY_PROVIDER': 'truyenfull'}):
+            primary.return_value = {'success': True, 'data': []}
+            result = proxy._fetch_upstream('search', {'q': 'missing book', 'source': 'all'})
+            self.assertEqual(result['data'], [])
+            self.assertTrue(result['backup_unavailable'])
+            primary.side_effect = RuntimeError('upstream_unavailable')
+            with self.assertRaises(RuntimeError):
+                proxy._fetch_upstream('search', {'q': 'missing book', 'source': 'all'})
 
     @patch('online_story_proxy.fetch_xtruyen')
     @patch('online_story_proxy._fetch_truyenfull', side_effect=RuntimeError('upstream_unavailable'))

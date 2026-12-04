@@ -182,6 +182,97 @@ function online_story_xtruyen_search(string $body): array
     return ['success' => true, 'total' => count($items), 'data' => $items];
 }
 
+/** The current public search page uses archive cards instead of the old AJAX endpoint. */
+function online_story_xtruyen_search_page(string $html): array
+{
+    $xp = new DOMXPath(online_story_xtruyen_dom($html));
+    $items = $seen = [];
+    foreach ($xp->query('//article[contains(concat(" ", normalize-space(@class), " "), " xt-archive-item ")]') as $card) {
+        $links = $xp->query('.//h3[contains(concat(" ", normalize-space(@class), " "), " xt-archive-title ")]/a[@href]', $card);
+        $link = $links->item(0);
+        if (!$link instanceof DOMElement) {
+            continue;
+        }
+        $path = online_story_xtruyen_path($link->getAttribute('href'));
+        if ($path === null || !preg_match('~\A/truyen/([^/]+)/?\z~D', $path, $m) || isset($seen[$m[1]])) {
+            continue;
+        }
+        $title = online_story_xtruyen_text($link->textContent);
+        if ($title === '') {
+            continue;
+        }
+        $seen[$m[1]] = true;
+        $items[] = ['source' => 'xtruyen', 'story_id' => online_story_xtruyen_slug($m[1]),
+            'title' => $title, 'author' => '', 'latest_chapter' => ''];
+        if (count($items) >= 100) {
+            break;
+        }
+    }
+    return ['success' => true, 'total' => count($items), 'data' => $items];
+}
+
+function online_story_xtruyen_story_page(string $html, string $storyId, int $page, array $rows): array
+{
+    $xp = new DOMXPath(online_story_xtruyen_dom($html));
+    $titleNodes = $xp->query('//h1[contains(concat(" ", normalize-space(@class), " "), " xt-story-title ")]');
+    $title = online_story_xtruyen_text($titleNodes->item(0)?->textContent ?? '');
+    $section = $xp->query('//*[@id="chapterListSection"]')->item(0);
+    $postId = $section instanceof DOMElement ? $section->getAttribute('data-post-id') : '';
+    if ($title === '' || !preg_match('/\A[1-9][0-9]{0,11}\z/D', $postId)
+        || $section->getAttribute('data-slug') !== $storyId) {
+        online_story_xtruyen_invalid();
+    }
+    $groups = [];
+    foreach ($xp->query('.//details[contains(concat(" ", normalize-space(@class), " "), " chap-group ")]', $section) as $group) {
+        $offset = $group->getAttribute('data-offset');
+        $limit = $group->getAttribute('data-limit');
+        $summary = online_story_xtruyen_text($xp->query('./summary', $group)->item(0)?->textContent ?? '');
+        if (!preg_match('/\A(?:0|[1-9][0-9]{0,6})\z/D', $offset)
+            || $limit !== '100' || !preg_match('/\AChương\s+([1-9][0-9]*)\s*[-–]\s*([1-9][0-9]*)\z/uD', $summary, $m)
+            || (int)$offset !== count($groups) * 100 || (int)$m[1] !== (int)$offset + 1
+            || (int)$m[2] < (int)$m[1] || (int)$m[2] > (int)$offset + 100) {
+            online_story_xtruyen_invalid();
+        }
+        $groups[] = ['offset' => (int)$offset, 'from' => (int)$m[1], 'to' => (int)$m[2]];
+    }
+    if (!$groups || $page < 1 || $page > count($groups) || ($rows['ok'] ?? null) !== true
+        || !is_array($rows['items'] ?? null) || !array_is_list($rows['items'])) {
+        online_story_xtruyen_invalid();
+    }
+    $selected = $groups[$page - 1];
+    if (count($rows['items']) !== $selected['to'] - $selected['from'] + 1) {
+        online_story_xtruyen_invalid();
+    }
+    $chapters = $seen = [];
+    foreach ($rows['items'] as $row) {
+        if (!is_array($row) || !is_string($row['url'] ?? null) || !is_string($row['slug'] ?? null)) {
+            online_story_xtruyen_invalid();
+        }
+        $path = online_story_xtruyen_path($row['url']);
+        if ($path === null || !preg_match('~\A/truyen/' . preg_quote($storyId, '~') . '/([^/]+)/?\z~D', $path, $m)
+            || $m[1] !== $row['slug'] || isset($seen[$m[1]])) {
+            online_story_xtruyen_invalid();
+        }
+        $chapterTitle = online_story_xtruyen_text((string)($row['title'] ?? ''));
+        if ($chapterTitle === '') {
+            online_story_xtruyen_invalid();
+        }
+        $seen[$m[1]] = true;
+        $chapters[] = ['chapter_id' => online_story_xtruyen_slug($m[1]), 'title' => $chapterTitle];
+    }
+    $author = '';
+    foreach ($xp->query('//a[@href]') as $link) {
+        if (preg_match('~\A/tacgia/[A-Za-z0-9_-]+/\z~D', $link->getAttribute('href'))) {
+            $author = online_story_xtruyen_text($link->textContent);
+            break;
+        }
+    }
+    return ['success' => true, 'data' => ['source' => 'xtruyen', 'story_id' => $storyId,
+        'title' => $title, 'author' => $author, 'chapters' => $chapters, 'paged' => true,
+        'chapter_page' => $page, 'chapter_pages' => count($groups), 'chapter_page_size' => 100,
+        'chapter_count' => $groups[count($groups) - 1]['to']]];
+}
+
 /** Read a JSON string literal from a JS property, without evaluating JavaScript. */
 function online_story_xtruyen_js_string(string $object, string $key): string
 {
@@ -431,8 +522,8 @@ function online_story_fetch_xtruyen(array $config, string $action, array $params
         if (!is_string($query) || trim($query) === '' || strlen($query) > 300 || preg_match('/[\x00-\x1f\x7f]/', $query)) {
             online_story_xtruyen_invalid();
         }
-        return online_story_xtruyen_search(online_story_xtruyen_request($config, '/wp-admin/admin-ajax.php',
-            ['action' => 'wp-manga-search-manga', 'title' => trim($query)]));
+        return online_story_xtruyen_search_page(online_story_request_text($config,
+            'https://xtruyen.vn/', ['s' => trim($query)]));
     }
     if (!is_string($params['story'] ?? null)) {
         online_story_xtruyen_invalid();
@@ -449,7 +540,27 @@ function online_story_fetch_xtruyen(array $config, string $action, array $params
     if ((!is_int($page) && !is_string($page)) || !preg_match('/\A[1-9][0-9]{0,6}\z/D', (string)$page)) {
         online_story_xtruyen_invalid();
     }
-    $data = online_story_xtruyen_story_metadata(online_story_xtruyen_request($config, '/truyen/' . $story . '/'), $story, (int)$page);
+    $html = online_story_xtruyen_request($config, '/truyen/' . $story . '/');
+    if (str_contains($html, 'id="chapterListSection"')) {
+        $dom = online_story_xtruyen_dom($html);
+        $xp = new DOMXPath($dom);
+        $section = $xp->query('//*[@id="chapterListSection"]')->item(0);
+        if (!$section instanceof DOMElement) {
+            online_story_xtruyen_invalid();
+        }
+        $groups = $xp->query('.//details[contains(concat(" ", normalize-space(@class), " "), " chap-group ")]', $section);
+        $selected = $groups->item((int)$page - 1);
+        if (!$selected instanceof DOMElement) {
+            online_story_xtruyen_invalid();
+        }
+        $rows = online_story_request_json($config, 'https://xtruyen.vn/api/web/chapters', [
+            'post_id' => $section->getAttribute('data-post-id'), 'order' => 'asc',
+            'slug' => $story, 'offset' => $selected->getAttribute('data-offset'),
+            'limit' => $selected->getAttribute('data-limit'),
+        ]);
+        return online_story_xtruyen_story_page($html, $story, (int)$page, $rows);
+    }
+    $data = online_story_xtruyen_story_metadata($html, $story, (int)$page);
     if (!$data['chapters']) {
         $data['chapters'] = online_story_xtruyen_toc(online_story_xtruyen_request($config, '/api/api-chapters.php',
             ['manga_id' => $data['_manga_id'], 'from' => $data['_from'], 'to' => $data['_to'], 'vol' => 0]));

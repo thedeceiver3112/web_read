@@ -9,6 +9,7 @@ if (!preg_match('~function online_story_fetch\(.*?\r?\n\}\r?\n~s', $source, $mat
 eval($match[0]);
 $primary = ['success' => true, 'data' => [['source' => 's1']]];
 $backupCalls = 0;
+$backupError = null;
 function online_story_provider(array $config): string { return 'truyenfull'; }
 function online_story_fetch_truyenfull(...$args): array {
     global $primary;
@@ -16,8 +17,9 @@ function online_story_fetch_truyenfull(...$args): array {
     return $primary;
 }
 function online_story_fetch_xtruyen(...$args): array {
-    global $backupCalls;
+    global $backupCalls, $backupError;
     $backupCalls++;
+    if ($backupError instanceof Throwable) { throw $backupError; }
     return ['success' => true, 'data' => [['source' => 'xtruyen']]];
 }
 function check(bool $value): void {
@@ -31,6 +33,19 @@ foreach ([['success' => true, 'data' => []], new RuntimeException('upstream_unav
     check($result['backup'] === true && $result['data'][0]['source'] === 'xtruyen');
 }
 check($backupCalls === 6);
+$primary = ['success' => true, 'data' => []];
+$backupError = new RuntimeException('upstream_unavailable');
+$result = online_story_fetch([], 'search', $params, 'https://truyenfull.live');
+check($result['success'] === true && $result['data'] === [] && $result['backup_unavailable'] === true);
+$primary = new RuntimeException('upstream_unavailable');
+try {
+    online_story_fetch([], 'search', $params, 'https://truyenfull.live');
+    throw new LogicException('Both failed searches must report an error');
+} catch (RuntimeException $error) {
+    check($error->getMessage() === 'upstream_unavailable');
+}
+$backupError = null;
+$backupCalls = 6;
 $primary = new RuntimeException('upstream_unavailable');
 try {
     online_story_fetch([], 'chapter', ['story' => 'book', 'chapter' => '10', 'source' => 's1'], 'https://truyenfull.live');

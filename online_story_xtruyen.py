@@ -27,7 +27,7 @@ def _slug(value):
     return value
 
 
-def _request(path, data=None):
+def _request(path, data=None, query=None):
     if not path.startswith("/") or path.startswith("//"):
         raise _invalid()
     headers = {
@@ -40,7 +40,7 @@ def _request(path, data=None):
         # This is the public reader's fixed request header, not a user cookie.
         headers["X-Custom-Auth"] = "abC0000011111"
     response = requests.request(
-        "POST" if data is not None else "GET", BASE + path, data=data,
+        "POST" if data is not None else "GET", BASE + path, data=data, params=query,
         headers=headers, timeout=(4, 15), allow_redirects=False, stream=True,
     )
     try:
@@ -168,30 +168,77 @@ def decode_chapter(html):
 
 
 def _search(query):
-    payload = json.loads(_request("/wp-admin/admin-ajax.php", {"action": "wp-manga-search-manga", "title": query}))
-    if not isinstance(payload, dict) or payload.get("success") is not True or not isinstance(payload.get("data"), list):
-        raise _invalid()
+    html = _request("/", query={"s": query})
+    nodes = list(Document(html).root.walk())
     results, seen = [], set()
-    for item in payload["data"][:100]:
-        if not isinstance(item, dict):
+    for card in nodes:
+        if card.tag != "article" or "xt-archive-item" not in card.attrs.get("class", "").split():
             continue
-        url = urlsplit(str(item.get("url", "")))
-        match = re.fullmatch(r"/truyen/([a-z0-9]+(?:-[a-z0-9]+)*)/", url.path)
-        if url.scheme != "https" or url.netloc != "xtruyen.vn" or not match or match[1] in seen:
+        heading = next((child for child in card.walk() if child.tag == "h3" and
+                        "xt-archive-title" in child.attrs.get("class", "").split()), None)
+        link = next((child for child in heading.walk() if child.tag == "a" and
+                     re.fullmatch(r"/truyen/[a-z0-9]+(?:-[a-z0-9]+)*/", child.attrs.get("href", ""))), None) if heading else None
+        if link is None:
             continue
-        seen.add(match[1])
-        title = _clean(str(item.get("title", "")))
-        count = re.search(r"\((\d+)\s+chương\)", title, re.I)
-        title = re.sub(r"\s*\(\d+\s+chương\)\s*(?:FULL)?\s*$", "", title, flags=re.I)
-        results.append({"source": "xtruyen", "story_id": match[1], "title": title,
-                        "author": "", "latest_chapter": f"Chương {count[1]}" if count else "",
-                        "chapter_count": int(count[1]) if count else 0})
+        story_id = link.attrs["href"].split("/")[2]
+        title = _clean(link.text())
+        if not title or story_id in seen:
+            continue
+        seen.add(story_id)
+        results.append({"source": "xtruyen", "story_id": story_id, "title": title,
+                        "author": "", "latest_chapter": ""})
+        if len(results) >= 100:
+            break
     return {"success": True, "total": len(results), "data": results}
 
 
 def _story(story_id, page):
     html = _request(f"/truyen/{story_id}/")
     nodes = list(Document(html).root.walk())
+    section = next((n for n in nodes if n.attrs.get("id") == "chapterListSection"), None)
+    if section is not None:
+        title = next((_clean(n.text()) for n in nodes if n.tag == "h1" and
+                      "xt-story-title" in n.attrs.get("class", "").split()), "")
+        post_id = section.attrs.get("data-post-id", "")
+        if not title or not re.fullmatch(r"[1-9][0-9]{0,11}", post_id) or section.attrs.get("data-slug") != story_id:
+            raise _invalid()
+        groups = []
+        for group in section.walk():
+            if group.tag != "details" or "chap-group" not in group.attrs.get("class", "").split():
+                continue
+            offset = group.attrs.get("data-offset", "")
+            summary = next((_clean(n.text()) for n in group.children if isinstance(n, Node) and n.tag == "summary"), "")
+            match = re.fullmatch(r"Chương\s+(\d+)\s*[-–]\s*(\d+)", summary)
+            if not re.fullmatch(r"0|[1-9][0-9]{0,6}", offset) or group.attrs.get("data-limit") != "100" or not match:
+                raise _invalid()
+            start, end = map(int, match.groups())
+            if int(offset) != len(groups) * 100 or start != int(offset) + 1 or not start <= end <= int(offset) + 100:
+                raise _invalid()
+            groups.append((int(offset), start, end))
+        if not groups or not 1 <= page <= len(groups):
+            raise _invalid()
+        offset, start, end = groups[page - 1]
+        payload = json.loads(_request("/api/web/chapters", query={"post_id": post_id,
+            "order": "asc", "slug": story_id, "offset": str(offset), "limit": "100"}))
+        if not isinstance(payload, dict) or payload.get("ok") is not True or not isinstance(payload.get("items"), list) or len(payload["items"]) != end - start + 1:
+            raise _invalid()
+        chapters, seen = [], set()
+        for row in payload["items"]:
+            if not isinstance(row, dict):
+                raise _invalid()
+            chapter_id = row.get("slug", "")
+            if not isinstance(chapter_id, str) or _slug(chapter_id) in seen or row.get("url") != f"/truyen/{story_id}/{chapter_id}/":
+                raise _invalid()
+            chapter_title = _clean(str(row.get("title", "")))
+            if not chapter_title:
+                raise _invalid()
+            seen.add(chapter_id)
+            chapters.append({"chapter_id": chapter_id, "title": chapter_title})
+        author = next((_clean(n.text()) for n in nodes if n.tag == "a" and
+                       re.fullmatch(r"/tacgia/[A-Za-z0-9_-]+/", n.attrs.get("href", ""))), "")
+        return {"success": True, "data": {"source": "xtruyen", "story_id": story_id, "title": title,
+            "author": author, "chapters": chapters, "paged": True, "chapter_page": page,
+            "chapter_pages": len(groups), "chapter_page_size": 100, "chapter_count": groups[-1][2]}}
     manga_object = re.search(r'\b(?:var\s+|window\.)manga\s*=\s*(\{[^;]*\})\s*;', html)
     metadata = json.loads(manga_object[1]) if manga_object else {}
     manga_id = str(metadata.get("manga_id", ""))

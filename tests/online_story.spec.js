@@ -75,6 +75,36 @@ async function searchAndSelectStory(page) {
   await expect(page.locator('.online-story-chapter')).toHaveCount(3);
 }
 
+test('nguồn chính rỗng và nguồn dự phòng lỗi được báo rõ, không hiện HTTP 502', async ({ page }) => {
+  await page.route('**/api/online-story/search?**', route => route.fulfill({
+    json: { success: true, total: 0, data: [], backup_unavailable: true }
+  }));
+  await page.goto('/index.html?portal=1');
+  await page.click('#online-story-toggle');
+  await page.fill('#online-story-query', 'muốn tu tiên à');
+  await page.click('#online-story-search-button');
+  await expect(page.locator('#online-story-status')).toContainText('Nguồn chính không có kết quả; nguồn dự phòng tạm thời không khả dụng.');
+  await expect(page.locator('#online-story-results')).toContainText('Không tìm thấy truyện phù hợp.');
+});
+
+test('tìm kiếm lỗi chỉ gửi một yêu cầu và modal vẫn phản hồi', async ({ page }) => {
+  let calls = 0;
+  await page.route('**/api/online-story/search?**', route => {
+    calls += 1;
+    return route.fulfill({ status: 502, json: { success: false, error: 'Nguồn truyện tạm thời không khả dụng.' } });
+  });
+  await page.goto('/index.html?portal=1');
+  await page.click('#online-story-toggle');
+  await page.fill('#online-story-query', 'truyện kiểm thử');
+  await page.click('#online-story-search-button');
+  await expect(page.locator('#online-story-status')).toContainText('HTTP 502');
+  expect(calls).toBe(1);
+  await expect(page.locator('#online-story-search-button')).toBeEnabled();
+  await page.fill('#online-story-query', 'truyện khác');
+  await page.click('#online-story-search-button');
+  await expect.poll(() => calls).toBe(2);
+});
+
 test('tìm truyện online, chọn chương và lưu vào thư viện local', async ({ page }) => {
   await mockOnlineApi(page);
   await searchAndSelectStory(page);

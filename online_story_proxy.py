@@ -449,13 +449,19 @@ def _fetch_upstream(action: str, params: dict[str, str]) -> dict[str, Any]:
         return _fetch_hh3d(action, params, base_url)
     if _is_truyenfull_provider(base_url):
         if action == "search" and params.get("source") == "all":
+            primary = None
             try:
                 primary = _fetch_truyenfull(action, params, base_url)
                 if primary.get("data"):
                     return primary
             except (requests.RequestException, RuntimeError, ValueError):
                 pass
-            backup = fetch_xtruyen(action, params)
+            try:
+                backup = fetch_xtruyen(action, params)
+            except (requests.RequestException, RuntimeError, ValueError):
+                if primary is not None:
+                    return {**primary, "backup_unavailable": True}
+                raise
             backup["backup"] = True
             return backup
         return _fetch_truyenfull(action, params, base_url)

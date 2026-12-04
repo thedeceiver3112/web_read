@@ -486,6 +486,7 @@ function online_story_fetch(array $config, string $action, array $params, string
     }
     if ($provider === 'truyenfull') {
         if ($action === 'search' && ($params['source'] ?? '') === 'all') {
+            $primary = null;
             try {
                 $primary = online_story_fetch_truyenfull($config, $action, $params, $base);
                 if (!empty($primary['data'])) {
@@ -494,7 +495,15 @@ function online_story_fetch(array $config, string $action, array $params, string
             } catch (RuntimeException $error) {
                 // Try the independent backup; keep chapter lists separate.
             }
-            $backup = online_story_fetch_xtruyen($config, $action, $params);
+            try {
+                $backup = online_story_fetch_xtruyen($config, $action, $params);
+            } catch (RuntimeException $error) {
+                if ($primary !== null) {
+                    $primary['backup_unavailable'] = true;
+                    return $primary;
+                }
+                throw $error;
+            }
             $backup['backup'] = true;
             return $backup;
         }

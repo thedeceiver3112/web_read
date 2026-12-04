@@ -4891,7 +4891,8 @@ function normalizeOnlineApiError(error) {
 }
 
 async function fetchOnlineStoryJson(path, params, options = {}) {
-  const retries = Number.isFinite(options.retries) ? options.retries : 2;
+  // Search is user-triggered: avoid repeating a failed provider request while the modal is waiting.
+  const retries = Number.isFinite(options.retries) ? options.retries : (path === 'search' ? 0 : 2);
   let lastError = null;
 
   for (let attempt = 0; attempt <= retries; attempt++) {
@@ -4915,7 +4916,7 @@ async function fetchOnlineStoryJson(path, params, options = {}) {
             ? `Nguồn truyện đang lỗi (HTTP ${response.status}).`
             : `Yêu cầu bị từ chối (HTTP ${response.status}).`
         );
-        error.retryable = response.status === 429 || response.status >= 500;
+        error.retryable = response.status >= 500;
         throw error;
       }
       const responseBody = await response.text();
@@ -5589,7 +5590,10 @@ function initOnlineStoryPicker() {
     try {
       const payload = await fetchOnlineStoryJson('search', { q: query, source });
       onlineStoryPickerState.results = Array.isArray(payload.data) ? payload.data : [];
-      setOnlineStoryStatus(`${payload.backup || source === 'xtruyen' ? 'Đang dùng nguồn dự phòng. ' : ''}Tìm thấy ${onlineStoryPickerState.results.length} kết quả phù hợp.`);
+      setOnlineStoryStatus(payload.backup_unavailable
+        ? 'Nguồn chính không có kết quả; nguồn dự phòng tạm thời không khả dụng.'
+        : `${payload.backup || source === 'xtruyen' ? 'Đang dùng nguồn dự phòng. ' : ''}Tìm thấy ${onlineStoryPickerState.results.length} kết quả phù hợp.`,
+        payload.backup_unavailable ? 'error' : '');
       renderOnlineStoryResults();
     } catch (error) {
       onlineStoryPickerState.results = [];

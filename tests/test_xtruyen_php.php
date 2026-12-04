@@ -71,6 +71,27 @@ $results = online_story_xtruyen_search(json_encode(['success' => true, 'data' =>
     ['type' => 'text', 'title' => 'Chưa có số', 'url' => '/truyen/no-count/'],
 ]]));
 same(3, $results['total']);
+// Current XTruyen archive search and lazy chapter groups.
+$archive = '<article class="xt-archive-item"><h3 class="xt-archive-title"><a href="/truyen/sample-story/">Sổ thử nghiệm</a></h3></article>'
+    . '<article class="xt-archive-item"><h3 class="xt-archive-title"><a href="https://evil.test/truyen/other/">External</a></h3></article>';
+$modernSearch = online_story_xtruyen_search_page($archive);
+same(1, $modernSearch['total']);
+same('sample-story', $modernSearch['data'][0]['story_id']);
+$modernHtml = '<h1 class="xt-story-title">Sổ thử nghiệm</h1><section id="chapterListSection" data-post-id="12345" data-slug="sample-story">'
+    . '<details class="chap-group" data-offset="0" data-limit="100"><summary>Chương 1 - 2</summary></details>'
+    . '</section>';
+$modernRows = ['ok' => true, 'items' => [
+    ['slug' => 'chuong-1', 'url' => '/truyen/sample-story/chuong-1/', 'title' => 'Chương 1'],
+    ['slug' => 'chuong-2', 'url' => '/truyen/sample-story/chuong-2/', 'title' => 'Chương 2'],
+]];
+$modernStory = online_story_xtruyen_story_page($modernHtml, 'sample-story', 1, $modernRows)['data'];
+same(2, $modernStory['chapter_count']);
+same('chuong-2', $modernStory['chapters'][1]['chapter_id']);
+rejects(fn() => online_story_xtruyen_story_page($modernHtml, 'sample-story', 1,
+    ['ok' => true, 'items' => [$modernRows['items'][0]]]));
+rejects(fn() => online_story_xtruyen_story_page($modernHtml, 'sample-story', 1,
+    ['ok' => true, 'items' => [$modernRows['items'][0], ['slug' => 'chuong-2',
+        'url' => 'https://evil.test/truyen/sample-story/chuong-2/', 'title' => 'Chương 2']]]));
 same(['source' => 'xtruyen', 'story_id' => 'sample-story', 'title' => 'Tên thử', 'author' => '',
     'latest_chapter' => 'Chương 4143', 'chapter_count' => 4143], $results['data'][0]);
 same(7, $results['data'][1]['chapter_count']);
