@@ -126,7 +126,7 @@ const state = {
   figmaTitle: localStorage.getItem('stealth_title_figma') || 'WEMAKEFOOD',
   canvaTitle: localStorage.getItem('stealth_title_canva') || 'Báo Cáo Chiến Lược Thương Hiệu 2026',
   powerpointTitle: localStorage.getItem('stealth_title_powerpoint') || 'Q3_Business_Review_Strategic_Plan.pptx',
-  tvplTitle: localStorage.getItem('stealth_title_tvpl') || 'QUY ĐỊNH CHI TIẾT VỀ PHÁT TRIỂN CHUYỂN ĐỔI SỐ QUỐC GIA VÀ BẢO ĐẢM AN TOÀN DỮ LIỆU ĐIỆN TỬ',
+  tvplTitle: localStorage.getItem('stealth_title_tvpl') || 'QUY ĐỊNH MỨC LƯƠNG TỐI THIỂU ĐỐI VỚI NGƯỜI LAO ĐỘNG LÀM VIỆC THEO HỢP ĐỒNG LAO ĐỘNG',
   tvplCuTitle: localStorage.getItem('stealth_title_tvpl_cu') || 'QUY ĐỊNH CHI TIẾT VỀ PHÁT TRIỂN CHUYỂN ĐỔI SỐ QUỐC GIA VÀ BẢO ĐẢM AN TOÀN DỮ LIỆU ĐIỆN TỬ',
   capcutTitle: localStorage.getItem('stealth_title_capcut') || 'CapCut Pro - Draft_Project_0928_Vlog',
   sapTitle: localStorage.getItem('stealth_title_sap') || 'Display Purchase Order 4500192834',
@@ -2772,7 +2772,7 @@ function loadSavedState() {
     state.blenderTitle = localStorage.getItem('stealth_title_blender') || 'cyberpunk_city_scene_v4.blend';
     state.linkedinTitle = localStorage.getItem('stealth_title_linkedin') || 'Feed | LinkedIn';
     state.autocadTitle = localStorage.getItem('stealth_title_autocad') || 'LAYOUT_MASTER_PLAN_Q3.dwg';
-    state.tvplTitle = localStorage.getItem('stealth_title_tvpl') || 'QUY ĐỊNH CHI TIẾT VỀ PHÁT TRIỂN CHUYỂN ĐỔI SỐ QUỐC GIA VÀ BẢO ĐẢM AN TOÀN DỮ LIỆU ĐIỆN TỬ';
+    state.tvplTitle = localStorage.getItem('stealth_title_tvpl') || 'QUY ĐỊNH MỨC LƯƠNG TỐI THIỂU ĐỐI VỚI NGƯỜI LAO ĐỘNG LÀM VIỆC THEO HỢP ĐỒNG LAO ĐỘNG';
     state.teamsTitle = localStorage.getItem('stealth_title_teams') || 'Dong Mia';
     state.capcutTitle = localStorage.getItem('stealth_title_capcut') || 'CapCut Pro - Draft_Project_0928_Vlog';
     state.sapTitle = localStorage.getItem('stealth_title_sap') || 'Display Purchase Order 4500192834';
@@ -4270,8 +4270,8 @@ const THEME_DOC_CONFIGS = {
   },
   'theme-thuvienphapluat': {
     prop: 'tvplTitle',
-    defaultTitle: 'SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA CÁC NGHỊ ĐỊNH QUY ĐỊNH CHI TIẾT MỘT SỐ ĐIỀU VÀ BIỆN PHÁP THI HÀNH LUẬT ĐẤU THẦU VỀ LỰA CHỌN NHÀ THẦU',
-    formatTabTitle: () => 'Nghị định 349/2026/NĐ-CP sửa đổi các Nghị định hướng dẫn Luật Đấu thầu - THƯ VIỆN PHÁP LUẬT',
+    defaultTitle: 'QUY ĐỊNH MỨC LƯƠNG TỐI THIỂU ĐỐI VỚI NGƯỜI LAO ĐỘNG LÀM VIỆC THEO HỢP ĐỒNG LAO ĐỘNG',
+    formatTabTitle: () => 'Nghị định 399/2026/NĐ-CP mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động - THƯ VIỆN PHÁP LUẬT',
     titleId: 'tvpl-doc-title'
   },
   'theme-premiere': {
@@ -4646,12 +4646,12 @@ function initTitleEditing() {
   if (tvTitle) {
     tvTitle.addEventListener('blur', () => {
       let val = tvTitle.textContent.trim();
-      if (!val) val = 'SỬA ĐỔI, BỔ SUNG MỘT SỐ ĐIỀU CỦA CÁC NGHỊ ĐỊNH QUY ĐỊNH CHI TIẾT MỘT SỐ ĐIỀU VÀ BIỆN PHÁP THI HÀNH LUẬT ĐẤU THẦU VỀ LỰA CHỌN NHÀ THẦU';
+      if (!val) val = 'QUY ĐỊNH MỨC LƯƠNG TỐI THIỂU ĐỐI VỚI NGƯỜI LAO ĐỘNG LÀM VIỆC THEO HỢP ĐỒNG LAO ĐỘNG';
       tvTitle.textContent = val;
       state.tvplTitle = val;
       localStorage.setItem('stealth_title_tvpl', val);
       if (state.theme === 'theme-thuvienphapluat') {
-        document.title = `Nghị định 349/2026/NĐ-CP sửa đổi các Nghị định hướng dẫn Luật Đấu thầu - THƯ VIỆN PHÁP LUẬT`;
+        document.title = `Nghị định 399/2026/NĐ-CP mức lương tối thiểu đối với người lao động làm việc theo hợp đồng lao động - THƯ VIỆN PHÁP LUẬT`;
       } else if (state.theme === 'theme-thuvienphapluat-cu') {
         document.title = `Nghị định 349/2026/NĐ-CP hướng dẫn chuyển đổi số và an toàn thông tin - THƯ VIỆN PHÁP LUẬT`;
       }
@@ -9011,6 +9011,7 @@ function toggleBossKey() {
     }
   }
 }
+window.__stealthAppToggleBossMode = toggleBossKey;
 // ==========================================================
 // DOCUMENT PARSING & CONTINUOUS STREAM INITIALIZATION
 // ==========================================================
@@ -11236,43 +11237,25 @@ function appendTVPLCuBatch(count) {
   });
 }
 
+function isTVPLChapterHeading(text) {
+  const t = String(text || '').trim();
+  return t.length > 0 && t.length <= 110 &&
+    /^(chương|chapter|phần|hồi|quyển|mở đầu|lời nói đầu)\b/i.test(t);
+}
+
 function appendTVPLBatch(count) {
   appendSimpleThemeBatch(count, 'tvpl-story-stream', chunk => {
     const item = document.createElement('div');
-    const isHot = (chunk.globalIndex % 4 === 0);
-    const contentClass = (chunk.globalIndex % 2 === 0) ? 'content-0' : 'content-1';
-    item.className = `${contentClass} tvpl-clause-item`;
+    item.className = 'tvpl-clause-item';
     item.id = `tvpl-clause-${chunk.globalIndex}`;
 
-    // Realistic consecutive legal dates
-    const day = Math.max(1, 24 - (chunk.globalIndex % 20));
-    const issueDay = Math.max(1, day - 1);
-    const issueDate = `${String(issueDay).padStart(2, '0')}/10/2026`;
-    const updateDate = `${String(day).padStart(2, '0')}/10/2026`;
+    const rawText = String(chunk.text || '').trim();
+    if (isTVPLChapterHeading(rawText)) {
+      item.innerHTML = `<div class="tvpl-chapter-heading">${formatChunkText(rawText)}</div>`;
+      return item;
+    }
 
-    item.innerHTML = `
-      <div class="left-col">
-        <div class="${isHot ? 'numberHot' : 'number'}">${isHot ? 'HOT' : (chunk.globalIndex + 1)}</div>
-        <div class="nq">
-          <p class="nqTitle">
-            <a href="javascript:void(0)" class="tvpl-law-title-text">${formatChunkText(chunk.text)}</a>
-          </p>
-          <p class="links-bot">
-            <a href="javascript:void(0)">Tiếng Anh</a> |
-            <a href="javascript:void(0)">Văn bản gốc</a> |
-            <a href="javascript:void(0)">Lược đồ</a> |
-            <a href="javascript:void(0)">Liên quan hiệu lực</a> |
-            <a href="javascript:void(0)">Tải về</a>
-          </p>
-        </div>
-      </div>
-      <div class="right-col">
-        <p><span style="color: #000">Ban hành:</span> ${issueDate}</p>
-        <p><span style="color: #000">Hiệu lực:</span> <span style="color: #8C0945">Đã biết</span></p>
-        <p><span style="color: #000">Tình trạng:</span> <span class="text-red">Đã biết</span></p>
-        <p><span style="color: #000">Cập nhật:</span> ${updateDate}</p>
-      </div>
-    `;
+    item.innerHTML = `<p class="tvpl-clause-body">${formatChunkText(chunk.text)}</p>`;
     return item;
   });
 }
