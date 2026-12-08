@@ -6,180 +6,372 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
-  <script src="version-check.js?v=20261204-tvpl-redesign-1" data-app-version="20261204-tvpl-redesign-1"></script>
-  <title>stream_pipeline_processor.py - dev_workspace - Visual Studio Code</title>
+  <script src="version-check.js?v=20261208-boss-position-1" data-app-version="20261208-boss-position-1"></script>
+  <title>stream_pipeline_processor.py - web_read [Codespaces] - Visual Studio Code</title>
   <link rel="icon" type="image/svg+xml" id="app-favicon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%20%3Cpath%20fill%3D%22%230065A9%22%20d%3D%22M35.2%2045.3L44.8%2040.5c1.4-.7%202.2-2.1%202.2-3.6V11.1c0-1.5-.8-2.9-2.2-3.6L35.2%202.7c-1.2-.6-2.6-.4-3.5.5L16.2%2016.5l-7.4-5.6c-.9-.7-2.1-.7-3%20.1L1.6%2014.3c-.9.8-1.1%202.1-.5%203.1l6.7%209.8-6.7%209.8c-.6%201-.4%202.3.5%203.1l4.2%203.3c.9.8%202.1.8%203%20.1l7.4-5.6%2015.5%2013.3c.9.9%202.3%201.1%203.5.5z%22/%3E%20%3Cpath%20fill%3D%22%23007ACC%22%20d%3D%22M35.2%202.7c-1.2-.6-2.6-.4-3.5.5L16.2%2016.5l8.5%207.5L37%2012V4.5l-1.8-1.8z%22/%3E%20%3Cpath%20fill%3D%22%231F9CF0%22%20d%3D%22M35.2%2045.3c-1.2.6-2.6.4-3.5-.5L16.2%2031.5l8.5-7.5L37%2036v7.5l-1.8%201.8z%22/%3E%20%3Cpath%20fill%3D%22%23005B9E%22%20opacity%3D%220.3%22%20d%3D%22M24.7%2024L37%2012v24L24.7%2024z%22/%3E%20%3C/svg%3E">
-  <link rel="stylesheet" href="style.css?v=20261204-tvpl-redesign-1">
+  <link rel="stylesheet" href="style.css?v=20261208-boss-position-1">
 </head>
 <body class="theme-vscode">
 
+  <!-- 1. MODERN UI TITLEBAR (#191a21) -->
   <div class="theme-header-container vscode-only">
-    <!-- Top Bar -->
-    <header class="vscode-title-bar">
+    <header class="vscode-title-bar" id="workbench.parts.titlebar">
       <div class="vscode-title-left">
-        <span class="vscode-icon" style="display:flex; align-items:center;"><svg width="18" height="18" viewBox="0 0 48 48">
+        <a class="vsc-appicon-link" href="javascript:void(0)" title="Visual Studio Code">
+          <svg width="16" height="16" viewBox="0 0 48 48" aria-hidden="true">
             <path fill="#0065A9" d="M35.2 45.3L44.8 40.5c1.4-.7 2.2-2.1 2.2-3.6V11.1c0-1.5-.8-2.9-2.2-3.6L35.2 2.7c-1.2-.6-2.6-.4-3.5.5L16.2 16.5l-7.4-5.6c-.9-.7-2.1-.7-3 .1L1.6 14.3c-.9.8-1.1 2.1-.5 3.1l6.7 9.8-6.7 9.8c-.6 1-.4 2.3.5 3.1l4.2 3.3c.9.8 2.1.8 3 .1l7.4-5.6 15.5 13.3c.9.9 2.3 1.1 3.5.5z"/>
             <path fill="#007ACC" d="M35.2 2.7c-1.2-.6-2.6-.4-3.5.5L16.2 16.5l8.5 7.5L37 12V4.5l-1.8-1.8z"/>
             <path fill="#1F9CF0" d="M35.2 45.3c-1.2.6-2.6.4-3.5-.5L16.2 31.5l8.5-7.5L37 36v7.5l-1.8 1.8z"/>
-            <path fill="#005B9E" opacity="0.3" d="M24.7 24L37 12v24L24.7 24z"/>
-          </svg></span>
-        <div class="vscode-menu-bar">
-          <span>File</span><span>Edit</span><span>Selection</span><span>View</span><span>Go</span><span>Run</span><span>Terminal</span><span>Help</span>
-        </div>
+          </svg>
+        </a>
       </div>
+
       <div class="vscode-title-center">
-        <span id="vsc-title-doc">stream_pipeline_processor.py - dev_workspace - Visual Studio Code</span>
+        <button type="button" class="vsc-nav-btn" aria-label="Quay lại (ALT+LeftArrow)" title="Quay lại (Alt+LeftArrow)">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 8H3.5M7 4.5 3.5 8 7 11.5"/></svg>
+        </button>
+        <button type="button" class="vsc-nav-btn" disabled aria-label="Tiếp tục (ALT+RightArrow)" title="Tiếp tục (Alt+RightArrow)">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8h9M9 4.5 12.5 8 9 11.5"/></svg>
+        </button>
+        <div class="vsc-command-center-pill" id="vsc-command-center-trigger" role="button" tabindex="0" title="Tìm kiếm tệp hoặc chạy lệnh (Ctrl+P)">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" style="flex-shrink:0; opacity:0.85;"><circle cx="6.8" cy="6.8" r="4.5"/><path d="m10.3 10.3 3.4 3.4" stroke-linecap="round"/></svg>
+          <span id="vsc-title-doc">web_read [Codespaces: friendly yodel]</span>
+        </div>
+        <button type="button" class="vsc-agent-status-pill" aria-label="Toggle Chat" title="Toggle Chat (Ctrl+Alt+I)">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8.5 1.5 9.8 5l3.5 1.3-3.5 1.3-1.3 3.5L7.2 7.6 3.7 6.3 7.2 5l1.3-3.5zm4.1 8.1.6 1.7 1.7.6-1.7.6-.6 1.7-.6-1.7-1.7-.6 1.7-.6.6-1.7z"/></svg>
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="m4.5 6 3.5 3.5L11.5 6"/></svg>
+        </button>
       </div>
-      <div class="vscode-title-right">
-        <button class="win-btn">―</button>
-        <button class="win-btn">▢</button>
-        <button class="win-btn win-close">✕</button>
+
+      <div class="vscode-title-right" aria-label="Hành động tiêu đề">
+        <button type="button" class="vsc-title-action-btn checked" id="vsc-toggle-sidebar" title="Chuyển đổi thanh bên chính (CTRL+B)" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1.8" y="2.3" width="12.4" height="11.4" rx="1.4"/><rect x="1.8" y="2.3" width="4.2" height="11.4" rx="1.2" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button type="button" class="vsc-title-action-btn" id="vsc-customize-layout" title="Tùy chỉnh bố cục...">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="2.3" width="12" height="11.4" rx="1.4"/><path d="M6 2.3v11.4M6 9.6h8"/></svg>
+        </button>
+        <button type="button" class="vsc-title-action-btn checked" id="vsc-toggle-panel" title="Chuyển đổi bảng điều khiển (CTRL+J)" aria-pressed="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1.8" y="2.3" width="12.4" height="11.4" rx="1.4"/><rect x="1.8" y="9.4" width="12.4" height="4.3" rx="0.8" fill="currentColor" stroke="none"/></svg>
+        </button>
+        <button type="button" class="vsc-title-action-btn" id="vsc-toggle-auxbar" title="Chuyển đổi thanh bên phụ (CTRL+ALT+B)" aria-pressed="false">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1.8" y="2.3" width="12.4" height="11.4" rx="1.4"/><path d="M10.5 2.3v11.4"/></svg>
+        </button>
       </div>
     </header>
-
-    <!-- Editor Tab strip -->
-    <div class="vscode-tabs-bar">
-      <div class="vscode-tab active" id="vsc-tab-main">
-        <span class="py-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="vertical-align:-2px; margin-right:3px;"><path d="M12 2C6.48 2 6.5 4.5 6.5 4.5V7H12v1H4.5S2 7.98 2 13.5C2 19 4 19 4 19H6v-2.5C6 14 8 14 8 14h5.5s2.5.02 2.5-2.5V4.5S16.02 2 12 2zm-2 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" fill="#3776AB"/><path d="M12 22c5.52 0 5.5-2.5 5.5-2.5V17H12v-1h7.5s2.5.02 2.5-5.5C22 5 20 5 20 5h-2v2.5C18 10 16 10 16 10H10.5S8 9.98 8 12.5V19.5S7.98 22 12 22zm2-2a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" fill="#FFD438"/></svg></span>
-        <span id="vsc-tab-filename" contenteditable="true" spellcheck="false" title="Nhấp để đổi tên file code ngụy trang">stream_pipeline_processor.py</span>
-        <span class="tab-close">×</span>
-      </div>
-      <div class="vscode-tab" id="vsc-tab-config">
-        <span class="json-icon">{ }</span>
-        <span class="stealth-editable" contenteditable="true" spellcheck="false" title="Nhấp để sửa tên file tab 2" data-stealth-key="stealth_vsc_tab2">pipeline_config.json</span>
-      </div>
-      <div class="vscode-tab" id="vsc-tab-db">
-        <span class="sql-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" style="vertical-align:-2px; margin-right:3px;"><path d="M7 4a3 3 0 0 0-3 3v2a2 2 0 0 1-2 2 2 2 0 0 1 2 2v2a3 3 0 0 0 3 3M17 4a3 3 0 0 1 3 3v2a2 2 0 0 0 2 2 2 2 0 0 0-2 2v2a3 3 0 0 1-3 3"/></svg></span>
-        <span>schema.sql</span>
-      </div>
-
-      <!-- Quick Stealth Toolbar in VS Code Header -->
-    </div>
   </div>
-
-
-  
-
-  
 
   <input type="file" id="file-pdf-input" accept=".pdf,.txt,.epub,.html,.htm,application/pdf,text/plain,application/epub+zip,text/html" style="display: none;">
 
+  <!-- 2. FLOATING WORKBENCH BODY (#191a21 shell gap around #343746 / #21222c / #282a36 cards) -->
   <main class="vscode-workspace vscode-only" id="vscode-ide-workspace">
-    <!-- 1. Left Activity Bar -->
-    <div class="vsc-activity-bar">
-      <div class="vsc-act-icon active" title="Explorer (Ctrl+Shift+E)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 4a1 1 0 0 1 1-1h6l2 2h8a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4z"/></svg></div>
-      <div class="vsc-act-icon" title="Search (Ctrl+Shift+F)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="22" y2="22"/></svg></div>
-      <div class="vsc-act-icon" title="Source Control (Ctrl+Shift+G)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="9" r="3"/><line x1="6" y1="9" x2="6" y2="15"/><path d="M18 12a9 9 0 0 1-9 9"/></svg></div>
-      <div class="vsc-act-icon" title="Run and Debug (Ctrl+Shift+D)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
-      <div class="vsc-act-icon" title="Extensions (Ctrl+Shift+X)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8V4h4v1a2 2 0 0 0 4 0V4h4v4h-1a2 2 0 0 0 0 4h1v4h-4v-1a2 2 0 0 0-4 0v1H4v-4h1a2 2 0 0 0 0-4H4z"/></svg></div>
+    <!-- Floating Activity Bar (#343746) -->
+    <aside class="vsc-activity-bar" id="workbench.parts.activitybar" aria-label="Chuyển đổi chế độ xem đang hoạt động">
+      <div class="vsc-act-menu-dot" title="Menu ứng dụng">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M2.5 4.2h11M2.5 8h11M2.5 11.8h11"/></svg>
+      </div>
+      <div class="vsc-act-icon active" id="vsc-act-explorer" title="Explorer (Ctrl+Shift+E)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7Z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h4"/></svg>
+      </div>
+      <div class="vsc-act-icon" id="vsc-act-search" title="Tìm kiếm (Ctrl+Shift+F)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="6.8"/><path d="m16 16 4.5 4.5" stroke-linecap="round"/></svg>
+      </div>
+      <div class="vsc-act-icon" title="Quản lý mã nguồn (Ctrl+Shift+G)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6" cy="6" r="2.7"/><circle cx="6" cy="18" r="2.7"/><circle cx="18" cy="9" r="2.7"/><path d="M6 8.8v6.4M18 11.8c0 4-3 6.2-9.3 6.2"/></svg>
+      </div>
+      <div class="vsc-act-icon" title="Chạy và gỡ lỗi (Ctrl+Shift+D)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><polygon points="6 4 19 12 6 20 6 4"/></svg>
+      </div>
+      <div class="vsc-act-icon" title="Tiện ích mở rộng (Ctrl+Shift+X)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="10.5" width="6.5" height="6.5" rx="1"/><rect x="10" y="10.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="3.5" width="6.5" height="6.5" rx="1"/></svg>
+      </div>
+      <div class="vsc-act-icon" title="GitHub">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 19c-4.5 1.5-4.5-2.5-6-3m12 6v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
+      </div>
+
       <div class="vsc-act-bottom">
-        <div class="vsc-act-icon" title="Accounts"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/></svg></div>
-        <div class="vsc-act-icon" title="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></div>
+        <div class="vsc-act-icon" title="Tài khoản">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+        </div>
+        <div class="vsc-act-icon" id="vsc-act-settings" title="Quản lý">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </div>
       </div>
-    </div>
+    </aside>
 
-    <!-- 2. Left Sidebar Explorer -->
-    <div class="vsc-sidebar">
+    <!-- Floating Left Sidebar Explorer (#21222c) -->
+    <aside class="vsc-sidebar" id="workbench.parts.sidebar" aria-label="Explorer">
       <div class="vsc-sidebar-title">
-        <span>EXPLORER</span>
-        <span>•••</span>
+        <span>Explorer</span>
+        <span class="vsc-sidebar-more" title="Chế độ xem và các hành động khác...">•••</span>
       </div>
-      <div class="vsc-tree-section">
-        <div class="vsc-folder-header">▼ <b class="stealth-editable" contenteditable="true" spellcheck="false" title="Nhấp để đổi tên thư mục dự án" data-stealth-key="stealth_vsc_folder_name">PROJECT_BACKEND</b></div>
-        <div class="vsc-tree-item">▶ 📂 .venv</div>
-        <div class="vsc-tree-item">▶ 📂 controllers</div>
-        <div class="vsc-tree-item">▼ 📂 services</div>
-        <div class="vsc-tree-item vsc-tree-file active">
-          <span class="file-icon-py">🐍</span> novel_stream_processor.py
-        </div>
-        <div class="vsc-tree-item vsc-tree-file">
-          <span class="file-icon-py">🐍</span> utils.py
-        </div>
-        <div class="vsc-tree-item vsc-tree-file">
-          <span class="file-icon-json">{ }</span> pipeline_config.json
-        </div>
-        <div class="vsc-tree-item vsc-tree-file">
-          <span class="file-icon-txt">📄</span> requirements.txt
-        </div>
-        <div class="vsc-tree-item vsc-tree-file">
-          <span class="file-icon-git">🐙</span> .gitignore
-        </div>
-      </div>
-    </div>
 
-    <!-- 3. Code Editor & Terminal Panel -->
+      <div class="vsc-folder-header" id="vsc-folder-toggle" aria-expanded="true">
+        <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m4 6 4 4 4-4"/></svg>
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="#bd93f9" stroke-width="1.3"><path d="M2 3.5h4.5l1.3 1.5H14v7.5H2V3.5Z"/></svg>
+        <span class="vsc-folder-header-label stealth-editable" id="vsc-folder-name" contenteditable="true" spellcheck="false" title="Nhấp để đổi tên dự án" data-stealth-key="stealth_vsc_folder_name">web_read [Codespaces: friendly yodel]</span>
+        <span class="vsc-folder-actions" aria-hidden="true">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M9 2H4v12h8V5L9 2Z"/><path d="M9 2v3h3"/></svg>
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M2.5 4h4l1.2 1.4H13.5V12h-11V4Z"/></svg>
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M13 8A5 5 0 1 1 8 3a4.9 4.9 0 0 1 3.5 1.5M13 3v2.5h-2.5"/></svg>
+        </span>
+      </div>
+
+      <div class="vsc-tree-section" id="vsc-explorer-tree">
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="3" fill="#f7df1e"/><text x="12" y="17" text-anchor="middle" font-size="11" font-weight="bold" fill="#191a21">JS</text></svg>
+          <span>app.js</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>blender.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>canva.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>capcut.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>chatgpt.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="#6272a4" stroke-width="1.8"/><path d="m7 9 3 3-3 3M12 15h5" stroke="#50fa7b" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span>Chay_Web_Doc_Truyen.bat</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>claude.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="#8be9fd" stroke-width="1.6"/><path d="M8 13h8M8 17h5" stroke="#8be9fd" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>debug.log</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 6.5 4.5 6.5 4.5V7H12v1H4.5S2 7.98 2 13.5C2 19 4 19 4 19H6v-2.5C6 14 8 14 8 14h5.5s2.5.02 2.5-2.5V4.5S16.02 2 12 2z" fill="#3776AB"/><path d="M12 22c5.52 0 5.5-2.5 5.5-2.5V17H12v-1h7.5s2.5.02 2.5-5.5C22 5 20 5 20 5h-2v2.5C18 10 16 10 16 10H10.5S8 9.98 8 12.5V19.5S7.98 22 12 22z" fill="#FFD438"/></svg>
+          <span>document_processing.py</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>excel.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>figma.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>gmail.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>googlesheets.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="2" stroke="#8be9fd" stroke-width="1.6"/><path d="M7 15V9l3 3.5L13 9v6M17 9v6m-1.5-1.5L17 15l1.5-1.5" stroke="#8be9fd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span>HYBRID_SYNC_SETUP.md</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 6.5 4.5 6.5 4.5V7H12v1H4.5S2 7.98 2 13.5C2 19 4 19 4 19H6v-2.5C6 14 8 14 8 14h5.5s2.5.02 2.5-2.5V4.5S16.02 2 12 2z" fill="#3776AB"/><path d="M12 22c5.52 0 5.5-2.5 5.5-2.5V17H12v-1h7.5s2.5.02 2.5-5.5C22 5 20 5 20 5h-2v2.5C18 10 16 10 16 10H10.5S8 9.98 8 12.5V19.5S7.98 22 12 22z" fill="#FFD438"/></svg>
+          <span>hybrid_sync.py</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+          <span>index.html</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 6.5 4.5 6.5 4.5V7H12v1H4.5S2 7.98 2 13.5C2 19 4 19 4 19H6v-2.5C6 14 8 14 8 14h5.5s2.5.02 2.5-2.5V4.5S16.02 2 12 2z" fill="#3776AB"/><path d="M12 22c5.52 0 5.5-2.5 5.5-2.5V17H12v-1h7.5s2.5.02 2.5-5.5C22 5 20 5 20 5h-2v2.5C18 10 16 10 16 10H10.5S8 9.98 8 12.5V19.5S7.98 22 12 22z" fill="#FFD438"/></svg>
+          <span>online_story_proxy.py</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><text x="12" y="16" text-anchor="middle" font-size="12" font-weight="bold" fill="#f1fa8c">{ }</text></svg>
+          <span>package.json</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><text x="12" y="16" text-anchor="middle" font-size="12" font-weight="bold" fill="#f1fa8c">{ }</text></svg>
+          <span>pipeline_config.json</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="#8be9fd" stroke-width="1.6"/><path d="M8 13h8M8 17h5" stroke="#8be9fd" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <span>requirements.txt</span>
+        </div>
+        <div class="vsc-tree-item vsc-tree-file active" id="vsc-explorer-active-file">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 6.5 4.5 6.5 4.5V7H12v1H4.5S2 7.98 2 13.5C2 19 4 19 4 19H6v-2.5C6 14 8 14 8 14h5.5s2.5.02 2.5-2.5V4.5S16.02 2 12 2z" fill="#3776AB"/><path d="M12 22c5.52 0 5.5-2.5 5.5-2.5V17H12v-1h7.5s2.5.02 2.5-5.5C22 5 20 5 20 5h-2v2.5C18 10 16 10 16 10H10.5S8 9.98 8 12.5V19.5S7.98 22 12 22z" fill="#FFD438"/></svg>
+          <span id="vsc-explorer-filename">stream_pipeline_processor.py</span>
+        </div>
+      </div>
+
+      <div class="vsc-sidebar-pane-footer">
+        <div class="vsc-pane-collapsed-row" aria-expanded="false">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2.5" y="2.5" width="4" height="4"/><rect x="9.5" y="9.5" width="4" height="4"/><path d="M4.5 6.5v5h5"/></svg>
+          <span>Đề cương</span>
+        </div>
+        <div class="vsc-pane-collapsed-row" aria-expanded="false">
+          <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m6 4 4 4-4 4"/></svg>
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3l2 1.5"/></svg>
+          <span>Dòng thời gian</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Floating Right Column: Editor Card + Floating Terminal Card -->
     <div class="vsc-editor-wrapper">
-      <!-- Breadcrumb bar -->
-      <div class="vsc-breadcrumbs">
-        <span>services</span> &gt; <span>novel_stream_processor.py</span> &gt; <span class="vsc-func-sym">ƒ</span> <span id="vsc-func-name">execute_corpus_stream()</span>
+      <div class="vsc-editor-card" id="workbench.parts.editor">
+        <!-- Connected Editor Tabs -->
+        <div class="vscode-tabs-bar">
+          <div class="vsc-tabs-scroll" role="tablist">
+            <div class="vscode-tab active" id="vsc-tab-main" role="tab" aria-selected="true">
+              <span class="py-icon"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" style="vertical-align:-2px;"><path d="M12 2C6.48 2 6.5 4.5 6.5 4.5V7H12v1H4.5S2 7.98 2 13.5C2 19 4 19 4 19H6v-2.5C6 14 8 14 8 14h5.5s2.5.02 2.5-2.5V4.5S16.02 2 12 2zm-2 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" fill="#3776AB"/><path d="M12 22c5.52 0 5.5-2.5 5.5-2.5V17H12v-1h7.5s2.5.02 2.5-5.5C22 5 20 5 20 5h-2v2.5C18 10 16 10 16 10H10.5S8 9.98 8 12.5V19.5S7.98 22 12 22zm2-2a1 1 0 1 1 0-2 1 1 0 0 1 0 2z" fill="#FFD438"/></svg></span>
+              <span id="vsc-tab-filename" contenteditable="true" spellcheck="false" title="Nhấp để đổi tên file code ngụy trang">stream_pipeline_processor.py</span>
+              <span class="tab-close" title="Đóng">×</span>
+            </div>
+            <div class="vscode-tab" id="vsc-tab-config" role="tab" aria-selected="false">
+              <span style="color:#f1fa8c; font-weight:700; font-size:11px;">{ }</span>
+              <span class="stealth-editable" contenteditable="true" spellcheck="false" title="Nhấp để sửa tên file tab 2" data-stealth-key="stealth_vsc_tab2">pipeline_config.json</span>
+            </div>
+            <div class="vscode-tab" id="vsc-tab-db" role="tab" aria-selected="false">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M5 7l-3 5 3 5M19 7l3 5-3 5M14 5l-4 14" stroke="#e44d26" stroke-width="2" stroke-linecap="round"/></svg>
+              <span>index.html</span>
+            </div>
+          </div>
+          <div class="vsc-editor-toolbars">
+            <button type="button" title="Chia trình soạn thảo bên phải (CTRL+\)">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="2.5" width="12" height="11" rx="1"/><path d="M8 2.5v11"/></svg>
+            </button>
+            <button type="button" title="Thao tác khác...">
+              <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Breadcrumbs -->
+        <div class="vsc-breadcrumbs">
+          <span class="vsc-crumb-item">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><path d="M12 2C6.48 2 6.5 4.5 6.5 4.5V7H12v1H4.5S2 7.98 2 13.5C2 19 4 19 4 19H6v-2.5C6 14 8 14 8 14h5.5s2.5.02 2.5-2.5V4.5S16.02 2 12 2z" fill="#3776AB"/><path d="M12 22c5.52 0 5.5-2.5 5.5-2.5V17H12v-1h7.5s2.5.02 2.5-5.5C22 5 20 5 20 5h-2v2.5C18 10 16 10 16 10H10.5S8 9.98 8 12.5V19.5S7.98 22 12 22z" fill="#FFD438"/></svg>
+            <span id="vsc-crumb-filename">stream_pipeline_processor.py</span>
+          </span>
+          <span class="vsc-crumb-sep">&rsaquo;</span>
+          <span class="vsc-crumb-item">
+            <span style="color:#ffb86c; font-size:11px; font-weight:700;">C</span>
+            <span>NovelDataPipeline</span>
+          </span>
+          <span class="vsc-crumb-sep">&rsaquo;</span>
+          <span class="vsc-crumb-item">
+            <span class="vsc-func-sym">ƒ</span>
+            <span id="vsc-func-name">stream_records</span>
+          </span>
+        </div>
+
+        <!-- Monaco Code Editor + Right Minimap -->
+        <div class="vsc-editor-body-wrap">
+          <div class="vsc-code-editor" id="vsc-code-scroll-container">
+            <div class="vsc-editor-gutter" id="vsc-line-numbers">
+              <!-- Line numbers dynamically populated -->
+            </div>
+            <div class="vsc-editor-lines" id="vsc-code-lines">
+              <!-- Python lines with Dracula syntax coloring dynamically populated -->
+            </div>
+          </div>
+
+          <aside class="vsc-minimap" id="vsc-minimap" aria-hidden="true" title="Cuộn nhanh">
+            <div class="vsc-minimap-slider" id="vsc-minimap-slider"></div>
+            <div class="vsc-minimap-bars">
+              <div class="vsc-minimap-bar" style="width:42%; background:#ff79c6;"></div>
+              <div class="vsc-minimap-bar" style="width:36%; background:#ff79c6;"></div>
+              <div class="vsc-minimap-bar" style="width:60%; background:#8be9fd;"></div>
+              <div class="vsc-minimap-bar" style="width:88%; background:#6272a4;"></div>
+              <div class="vsc-minimap-bar" style="width:54%; background:#50fa7b;"></div>
+              <div class="vsc-minimap-bar" style="width:92%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:76%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:48%; background:#f8f8f2;"></div>
+              <div class="vsc-minimap-bar" style="width:95%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:84%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:65%; background:#6272a4;"></div>
+              <div class="vsc-minimap-bar" style="width:90%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:70%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:52%; background:#8be9fd;"></div>
+              <div class="vsc-minimap-bar" style="width:86%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:62%; background:#ff79c6;"></div>
+              <div class="vsc-minimap-bar" style="width:94%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:78%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:58%; background:#50fa7b;"></div>
+              <div class="vsc-minimap-bar" style="width:88%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:74%; background:#f1fa8c;"></div>
+              <div class="vsc-minimap-bar" style="width:40%; background:#bd93f9;"></div>
+            </div>
+          </aside>
+        </div>
       </div>
 
-      <!-- Real Code Editor View (Novel is disguised as Python code & docstrings) -->
-      <div class="vsc-code-editor" id="vsc-code-scroll-container">
-        <div class="vsc-editor-gutter" id="vsc-line-numbers">
-          <!-- Line numbers dynamically populated -->
-        </div>
-        <div class="vsc-editor-lines" id="vsc-code-lines">
-          <!-- Python lines with syntax coloring dynamically populated -->
-        </div>
-      </div>
-
-      <!-- 4. Integrated Terminal at Bottom -->
-      <div class="vsc-terminal-panel">
+      <!-- 4. Floating Integrated Terminal Panel (#bd93f9 outline) -->
+      <section class="vsc-terminal-panel" id="vsc-terminal-panel" aria-label="Bảng điều khiển dưới cùng">
         <div class="vsc-terminal-header">
-          <div class="vsc-term-tabs">
-            <span>PROBLEMS 0</span>
-            <span>OUTPUT</span>
-            <span>DEBUG CONSOLE</span>
-            <span class="active">TERMINAL</span>
+          <div class="vsc-term-tabs" role="tablist">
+            <span data-term-tab="problems" role="tab">Sự cố</span>
+            <span data-term-tab="output" role="tab">Đầu ra</span>
+            <span data-term-tab="debug" role="tab">Bảng điều khiển gỡ lỗi</span>
+            <span class="active" data-term-tab="terminal" role="tab">Terminal</span>
+            <span data-term-tab="ports" role="tab">Cổng</span>
           </div>
           <div class="vsc-term-actions">
-            <span>+</span>
-            <span>🗑️</span>
-            <span>▲</span>
-            <span>✕</span>
+            <button type="button" class="vsc-term-action-btn" title="Hồ sơ terminal">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="m4.5 6 2.5 2-2.5 2M8 10h3.5"/></svg>
+              <span>bash</span>
+            </button>
+            <button type="button" class="vsc-term-action-btn" title="Terminal mới">+</button>
+            <button type="button" class="vsc-term-action-btn" title="Nhân đôi terminal">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="2" y="2.5" width="12" height="11" rx="1"/><path d="M8 2.5v11"/></svg>
+            </button>
+            <button type="button" class="vsc-term-action-btn" id="vsc-term-max" title="Phóng to kích thước bảng điều khiển">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="m4 10 4-4 4 4"/></svg>
+            </button>
+            <button type="button" class="vsc-term-action-btn" id="vsc-term-close" title="Ẩn khu vực (CTRL+J)">✕</button>
           </div>
         </div>
-        <div class="vsc-terminal-body">
-          <div class="term-line prompt">PS D:\phong\python\backend&gt; <span class="cmd">python -m uvicorn main:app --reload --port 8000</span></div>
-          <div class="term-line info">INFO: &nbsp;&nbsp;&nbsp;&nbsp;Started server process [23941]</div>
-          <div class="term-line info">INFO: &nbsp;&nbsp;&nbsp;&nbsp;Waiting for application startup.</div>
-          <div class="term-line success">INFO: &nbsp;&nbsp;&nbsp;&nbsp;Application startup complete.</div>
-          <div class="term-line normal">INFO: &nbsp;&nbsp;&nbsp;&nbsp;Uvicorn running on <span class="url">http://127.0.0.1:8000</span> (Press CTRL+C to quit)</div>
+        <div class="vsc-terminal-body" id="vsc-terminal-body">
+          <div class="term-line prompt">
+            <span>@friendly-yodel</span> <span class="vsc-term-path">/workspaces/web_read</span> <span class="vsc-term-branch">(main)</span> $ <span class="cmd">python3 -m uvicorn document_processing:app --reload --port 8080</span>
+          </div>
+          <div class="term-line info">INFO:     Will watch for changes in these directories: ['/workspaces/web_read']</div>
+          <div class="term-line info">INFO:     Uvicorn running on <span class="url">http://127.0.0.1:8080</span> (Press CTRL+C to quit)</div>
+          <div class="term-line success">INFO:     Application startup complete. Pipeline status: READY.</div>
         </div>
-      </div>
+      </section>
     </div>
   </main>
 
-
-  
-
-    
-
-  <footer class="excel-sheets-bar" id="main-sheets-bar" style="background:#007acc; border-top:none;">
-    <div class="vscode-statusbar-content vscode-only" style="display:flex; width:100%;">
+  <!-- 3. MODERN UI DRACULA STATUS BAR (#191a21) -->
+  <footer class="excel-sheets-bar" id="main-sheets-bar">
+    <div class="vscode-statusbar-content vscode-only" id="workbench.parts.statusbar">
       <div class="vsc-stat-left">
-        <span class="vsc-stat-item remote">&gt;&lt; WSL: Ubuntu</span>
-        <span class="vsc-stat-item branch">🌿 main*</span>
-        <span class="vsc-stat-item">⊗ 0  ⚠ 0</span>
+        <span class="vsc-stat-item remote" title="remote Codespaces: friendly yodel">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="m2 4 4 4-4 4M14 4l-4 4 4 4"/></svg>
+          <span class="vsc-stat-hide-xs">Codespaces: friendly yodel</span>
+        </span>
+        <span class="vsc-stat-item" title="web_read (Git) - main">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="4.5" cy="3.5" r="1.5"/><circle cx="4.5" cy="12.5" r="1.5"/><circle cx="11.5" cy="6" r="1.5"/><path d="M4.5 5v6M11.5 7.5c0 2.5-2.5 3.5-7 3.5"/></svg>
+          <span>main</span>
+        </span>
+        <span class="vsc-stat-item vsc-stat-hide-sm" title="Không có vấn đề">⊗ 0  ⚠ 0</span>
+        <span class="vsc-stat-item vsc-stat-hide-sm" title="Không có cổng nào được chuyển tiếp">📡 0</span>
         <span class="vsc-stat-item" id="vsc-status-progress">Page 1/1</span>
       </div>
       <div class="vsc-stat-right">
-        <span class="vsc-stat-item" id="vsc-stat-font-val" style="cursor:pointer;" title="Cỡ chữ (phím [ và ])">Aa: 11pt</span>
-        <span class="vsc-stat-item" id="vsc-status-ln">Ln 14, Col 28</span>
-        <span class="vsc-stat-item">Spaces: 4</span>
-        <span class="vsc-stat-item">UTF-8</span>
-        <span class="vsc-stat-item">LF</span>
-        <span class="vsc-stat-item">Python 3.13.7 64-bit</span>
-        <span class="vsc-stat-item">Prettier</span>
+        <span class="vsc-stat-item vsc-stat-hide-sm" title="Bố cục: US">Bố cục: US</span>
+        <span class="vsc-stat-item vsc-stat-hide-sm" title="Copilot">Copilot</span>
+        <span class="vsc-stat-item" title="Ngôn ngữ">Python</span>
+        <span class="vsc-stat-item vsc-stat-hide-sm">LF</span>
+        <span class="vsc-stat-item vsc-stat-hide-sm">UTF-8</span>
+        <span class="vsc-stat-item vsc-stat-hide-sm">Khoảng trắng: 4</span>
+        <span class="vsc-stat-item" id="vsc-stat-font-val" title="Cỡ chữ (phím [ và ])">Aa: 11pt</span>
+        <span class="vsc-stat-item" id="vsc-status-ln">Dòng 14, Cột 28</span>
+        <span class="vsc-stat-item vsc-stat-hide-sm" title="HaiPhong">HaiPhong</span>
       </div>
     </div>
   </footer>
-
-
-
-
-
 
   <!-- Loading Overlay -->
   <div class="loading-overlay" id="loading-spinner" style="display: none;">
@@ -188,11 +380,6 @@
       <p id="loading-status-text">Đang trích xuất nội dung tài liệu...</p>
     </div>
   </div>
-
-    <!-- =========================================================
-       MODAL: TÁC GIẢ & ỦNG HỘ (DONATE)
-       ========================================================= -->
-  
 
   <!-- Floating Quick Controls Visibility Toggle -->
   <button id="btn-toggle-ctrls-floating" class="floating-stealth-toggle" title="Ẩn/Hiện nút điều khiển đọc (Phím tắt: H)">
@@ -203,7 +390,176 @@
   <!-- Toast Notification for Seamless Page Navigation -->
   <div id="page-flip-toast" class="page-flip-toast"></div>
 
-  <script src="app.js?v=20261204-tvpl-redesign-1" defer></script>
+  <script src="app.js?v=20261208-boss-position-1" defer></script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', function() {
+      const sidebar = document.getElementById('workbench.parts.sidebar');
+      const toggleSidebarBtn = document.getElementById('vsc-toggle-sidebar');
+      const actExplorer = document.getElementById('vsc-act-explorer');
+      const terminalPanel = document.getElementById('vsc-terminal-panel');
+      const togglePanelBtn = document.getElementById('vsc-toggle-panel');
+      const closePanelBtn = document.getElementById('vsc-term-close');
+      const maxPanelBtn = document.getElementById('vsc-term-max');
+      const termBody = document.getElementById('vsc-terminal-body');
+      const scrollContainer = document.getElementById('vsc-code-scroll-container');
+      const minimap = document.getElementById('vsc-minimap');
+      const minimapSlider = document.getElementById('vsc-minimap-slider');
+      const tabFilename = document.getElementById('vsc-tab-filename');
+      const crumbFilename = document.getElementById('vsc-crumb-filename');
+      const explorerFilename = document.getElementById('vsc-explorer-filename');
+
+      function setSidebarOpen(open) {
+        if (!sidebar) return;
+        sidebar.classList.toggle('is-collapsed', !open);
+        if (toggleSidebarBtn) {
+          toggleSidebarBtn.classList.toggle('checked', open);
+          toggleSidebarBtn.setAttribute('aria-pressed', String(open));
+        }
+        if (actExplorer) actExplorer.classList.toggle('active', open);
+      }
+
+      function setPanelOpen(open) {
+        if (!terminalPanel) return;
+        terminalPanel.classList.toggle('is-hidden', !open);
+        if (togglePanelBtn) {
+          togglePanelBtn.classList.toggle('checked', open);
+          togglePanelBtn.setAttribute('aria-pressed', String(open));
+        }
+      }
+
+      if (toggleSidebarBtn) {
+        toggleSidebarBtn.addEventListener('click', () => {
+          setSidebarOpen(sidebar?.classList.contains('is-collapsed'));
+        });
+      }
+      if (actExplorer) {
+        actExplorer.addEventListener('click', () => {
+          setSidebarOpen(sidebar?.classList.contains('is-collapsed'));
+        });
+      }
+      if (togglePanelBtn) {
+        togglePanelBtn.addEventListener('click', () => {
+          setPanelOpen(terminalPanel?.classList.contains('is-hidden'));
+        });
+      }
+      if (closePanelBtn) {
+        closePanelBtn.addEventListener('click', () => setPanelOpen(false));
+      }
+      if (maxPanelBtn && terminalPanel) {
+        let isMax = false;
+        maxPanelBtn.addEventListener('click', () => {
+          isMax = !isMax;
+          terminalPanel.style.height = isMax ? '310px' : '162px';
+        });
+      }
+
+      // Keyboard Ctrl+B (toggle sidebar) & Ctrl+J (toggle bottom panel) when not editing
+      document.addEventListener('keydown', (e) => {
+        const tag = (document.activeElement?.tagName || '').toUpperCase();
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || document.activeElement?.isContentEditable) return;
+        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
+          const k = e.key.toLowerCase();
+          if (k === 'b') {
+            e.preventDefault();
+            setSidebarOpen(sidebar?.classList.contains('is-collapsed'));
+          } else if (k === 'j') {
+            e.preventDefault();
+            setPanelOpen(terminalPanel?.classList.contains('is-hidden'));
+          }
+        }
+      });
+
+      // Terminal tab switching
+      const termViews = {
+        problems: '<div class="term-line info">Không phát hiện vấn đề nào trong không gian làm việc. (0 lỗi, 0 cảnh báo)</div>',
+        output: '<div class="term-line info">[Extension Host] Dracula Theme Modern UI activated cleanly.</div><div class="term-line info">[Python] Language server indexed 21 modules.</div>',
+        debug: '<div class="term-line info">Debug Adapter attached to stream_pipeline_processor.py (idle).</div>',
+        terminal: '<div class="term-line prompt"><span>@friendly-yodel</span> <span class="vsc-term-path">/workspaces/web_read</span> <span class="vsc-term-branch">(main)</span> $ <span class="cmd">python3 -m uvicorn document_processing:app --reload --port 8080</span></div><div class="term-line info">INFO:     Will watch for changes in these directories: [\'/workspaces/web_read\']</div><div class="term-line info">INFO:     Uvicorn running on <span class="url">http://127.0.0.1:8080</span> (Press CTRL+C to quit)</div><div class="term-line success">INFO:     Application startup complete. Pipeline status: READY.</div>',
+        ports: '<div class="term-line info">Port 8080  |  Local Address: http://127.0.0.1:8080  |  Visibility: Private</div>'
+      };
+      document.querySelectorAll('.vsc-term-tabs span[data-term-tab]').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.vsc-term-tabs span[data-term-tab]').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          if (termBody && termViews[tab.dataset.termTab]) {
+            termBody.innerHTML = termViews[tab.dataset.termTab];
+          }
+        });
+      });
+
+      // Interactive Explorer tree highlighting + filename sync
+      document.querySelectorAll('#vsc-explorer-tree .vsc-tree-item').forEach(item => {
+        item.addEventListener('click', () => {
+          document.querySelectorAll('#vsc-explorer-tree .vsc-tree-item').forEach(n => n.classList.remove('active'));
+          item.classList.add('active');
+        });
+      });
+
+      function syncFilenameUI() {
+        const name = (tabFilename?.textContent || '').trim() || 'stream_pipeline_processor.py';
+        if (crumbFilename) crumbFilename.textContent = name;
+        if (explorerFilename) explorerFilename.textContent = name;
+      }
+      if (tabFilename) {
+        tabFilename.addEventListener('blur', syncFilenameUI);
+        setTimeout(syncFilenameUI, 80);
+      }
+
+      // Sync line-number gutter heights with wrapped code lines & minimap slider with scroll
+      const lineGutterEl = document.getElementById('vsc-line-numbers');
+      const codeLinesEl = document.getElementById('vsc-code-lines');
+      let gutterSyncQueued = false;
+
+      function syncGutterHeights() {
+        gutterSyncQueued = false;
+        if (!lineGutterEl || !codeLinesEl) return;
+        const gChildren = lineGutterEl.children;
+        const cChildren = codeLinesEl.children;
+        const len = Math.min(gChildren.length, cChildren.length);
+        for (let i = 0; i < len; i++) {
+          const h = cChildren[i].getBoundingClientRect().height;
+          if (h > 0) gChildren[i].style.height = h + 'px';
+        }
+        syncMinimapSlider();
+      }
+
+      function scheduleGutterSync() {
+        if (gutterSyncQueued) return;
+        gutterSyncQueued = true;
+        requestAnimationFrame(syncGutterHeights);
+      }
+
+      if (codeLinesEl) {
+        new MutationObserver(scheduleGutterSync).observe(codeLinesEl, { childList: true });
+        if (typeof ResizeObserver === 'function') {
+          new ResizeObserver(scheduleGutterSync).observe(codeLinesEl);
+        }
+      }
+
+      function syncMinimapSlider() {
+        if (!scrollContainer || !minimap || !minimapSlider) return;
+        const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+        const ratio = maxScroll > 0 ? scrollContainer.scrollTop / maxScroll : 0;
+        const minimapH = minimap.clientHeight;
+        const sliderH = Math.max(36, Math.min(minimapH * 0.45, Math.round((scrollContainer.clientHeight / Math.max(1, scrollContainer.scrollHeight)) * minimapH)));
+        minimapSlider.style.height = sliderH + 'px';
+        minimapSlider.style.top = Math.round(ratio * Math.max(0, minimapH - sliderH)) + 'px';
+      }
+      if (scrollContainer) {
+        scrollContainer.addEventListener('scroll', syncMinimapSlider, { passive: true });
+        window.addEventListener('resize', scheduleGutterSync);
+        setTimeout(scheduleGutterSync, 150);
+      }
+      if (minimap && scrollContainer) {
+        minimap.addEventListener('click', (e) => {
+          const rect = minimap.getBoundingClientRect();
+          const clickRatio = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+          const maxScroll = Math.max(0, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+          scrollContainer.scrollTop = clickRatio * maxScroll;
+        });
+      }
+    });
+  </script>
 </body>
 </html>
-

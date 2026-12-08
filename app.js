@@ -5504,6 +5504,302 @@ function closeOnlineStoryModal() {
   document.body.classList.remove('modal-open');
 }
 
+// ==========================================================
+// PASTE FULL STORY TEXT IMPORTER
+// ==========================================================
+function countLinesFast(text) {
+  if (!text) return 0;
+  let lines = 1;
+  let idx = text.indexOf('\n');
+  while (idx !== -1) {
+    lines++;
+    idx = text.indexOf('\n', idx + 1);
+  }
+  return lines;
+}
+
+function derivePastedStoryTitle(rawText, customTitle = '') {
+  let base = String(customTitle || '').trim();
+  if (!base) {
+    const sample = String(rawText || '').slice(0, 2000).split('\n');
+    for (const line of sample) {
+      const cleaned = line.replace(/^[#>*\-\s]+/, '').replace(/\s+/g, ' ').trim();
+      if (cleaned && hasReadableChunkText(cleaned)) {
+        base = cleaned;
+        break;
+      }
+    }
+  }
+  if (!base) {
+    const now = new Date();
+    const hh = String(now.getHours()).padStart(2, '0');
+    const mm = String(now.getMinutes()).padStart(2, '0');
+    base = `Truyện dán tay (${hh}-${mm})`;
+  }
+
+  base = base.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  base = base.replace(/\.txt$/i, '').trim() || 'Truyện dán tay';
+  if (base.length > 72) {
+    const cut = base.slice(0, 72);
+    const lastSpace = cut.lastIndexOf(' ');
+    base = (lastSpace > 40 ? cut.slice(0, lastSpace) : cut).trim();
+  }
+  return `${base}.txt`;
+}
+
+async function loadPastedStory(rawText, customTitle = '') {
+  const normalized = String(rawText || '').replace(/\r\n?/g, '\n');
+  if (!normalized.trim() || !hasReadableChunkText(normalized)) {
+    throw new Error('Vui lòng dán nội dung truyện hợp lệ trước khi nạp.');
+  }
+
+  const byteSize = new Blob([normalized]).size;
+  if (byteSize > MAX_DOCUMENT_SIZE) {
+    throw new Error('Nội dung vừa dán vượt quá giới hạn 200 MB.');
+  }
+  if (byteSize > LARGE_FILE_WARNING_SIZE && !window.confirm(`Nội dung nặng ${(byteSize / 1048576).toFixed(1)} MB có thể cần nhiều RAM và thời gian xử lý. Tiếp tục nạp?`)) {
+    return null;
+  }
+
+  const fileName = derivePastedStoryTitle(normalized, customTitle);
+  const file = new File([normalized], fileName, { type: 'text/plain;charset=utf-8' });
+  lastFailedDocumentFile = file;
+
+  const portal = document.getElementById('landing-portal');
+  const isPortalVisible = Boolean(portal && !portal.classList.contains('hidden'));
+  if (isPortalVisible) {
+    showPortalUploadProgress(`Đang nạp: ${file.name}`, 'Đang tạo mã định danh và tách đoạn...', 25);
+  }
+
+  const documentId = await createDocumentFingerprint(file);
+  await processTextFile(file, documentId);
+
+  if (state.documentId !== documentId || state.isPdfProcessing || state.allChunks.length === 0) {
+    if (isPortalVisible) hidePortalUploadProgress();
+    throw new Error('Không thể xử lý nội dung vừa dán thành tài liệu đọc.');
+  }
+
+  await persistDocumentCache().catch(() => {});
+  syncUniversalNavbar();
+  await updatePortalUploadUI();
+  await renderUniversalBooksDropdown().catch(() => {});
+
+  if (isPortalVisible) {
+    updatePortalUploadProgress(100, 'Đã hoàn tất nạp truyện!');
+    setTimeout(() => {
+      hidePortalUploadProgress();
+      hideLoading();
+    }, 350);
+  }
+
+  showPageFlipToast(`Đã nạp thành công: ${file.name}`);
+  return file.name;
+}
+
+function updatePasteStoryStats() {
+  const textarea = document.getElementById('paste-story-textarea');
+  const stats = document.getElementById('paste-story-stats');
+  if (!textarea || !stats) return;
+  const val = textarea.value || '';
+  const chars = val.length;
+  const lines = countLinesFast(val.trim() ? val : '');
+  stats.textContent = `${lines.toLocaleString('vi-VN')} dòng • ${chars.toLocaleString('vi-VN')} ký tự`;
+}
+
+function setPasteStoryStatus(message = '', isError = false) {
+  const statusEl = document.getElementById('paste-story-status');
+  if (!statusEl) return;
+  statusEl.textContent = message;
+  statusEl.classList.toggle('is-error', Boolean(message && isError));
+}
+
+function ensurePasteStoryModal() {
+  let modal = document.getElementById('paste-story-modal');
+  if (modal) return modal;
+
+  modal = document.createElement('div');
+  modal.id = 'paste-story-modal';
+  modal.className = 'stealth-modal-overlay online-story-modal-overlay paste-story-modal-overlay';
+  modal.setAttribute('aria-hidden', 'true');
+  modal.style.display = 'none';
+  modal.innerHTML = `
+    <div class="stealth-modal-content online-story-modal-dialog paste-story-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="paste-story-modal-title">
+      <div class="modal-header online-story-modal-header">
+        <div class="online-story-modal-header-left">
+          <div class="online-story-icon-box small paste-story-icon-box">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <path d="M9 12h6"></path>
+              <path d="M9 16h6"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 id="paste-story-modal-title">Dán toàn bộ nội dung truyện</h3>
+            <span class="online-story-modal-sub">Tự động tách đoạn, lưu vào thư viện và đồng bộ vị trí đọc</span>
+          </div>
+        </div>
+        <button type="button" class="modal-close-btn" id="paste-story-modal-close" aria-label="Đóng hộp thoại dán truyện">✕</button>
+      </div>
+      <div class="online-story-modal-body">
+        <form class="paste-story-form" id="paste-story-form">
+          <div class="paste-story-field">
+            <label class="paste-story-label" for="paste-story-title">Tên truyện (tùy chọn)</label>
+            <input id="paste-story-title" class="paste-story-title-input" type="text" maxlength="120" placeholder="Bỏ trống sẽ tự động lấy theo dòng đầu tiên của truyện">
+          </div>
+          <div class="paste-story-field">
+            <div class="paste-story-label-row">
+              <label class="paste-story-label" for="paste-story-textarea">Nội dung truyện</label>
+              <div class="paste-story-tools-row">
+                <span class="paste-story-stats" id="paste-story-stats">0 dòng • 0 ký tự</span>
+                <button type="button" class="paste-story-mini-btn" id="paste-story-clipboard-btn" title="Dán nhanh nội dung đang sao chép trong clipboard">Dán từ Clipboard</button>
+                <button type="button" class="paste-story-mini-btn" id="paste-story-clear-btn" title="Xóa nội dung đang nhập">Xóa trắng</button>
+              </div>
+            </div>
+            <textarea id="paste-story-textarea" class="paste-story-textarea" rows="12" placeholder="Dán (Ctrl+V) toàn bộ nội dung truyện vào đây..."></textarea>
+          </div>
+          <p class="online-story-status paste-story-status" id="paste-story-status" role="status" aria-live="polite"></p>
+          <div class="paste-story-footer">
+            <span class="paste-story-hint">Mẹo: nhấn <b>Ctrl+Enter</b> để nạp ngay</span>
+            <div class="paste-story-footer-btns">
+              <button type="button" class="online-story-secondary" id="paste-story-cancel">Hủy</button>
+              <button type="submit" class="online-story-primary" id="paste-story-submit">Nạp truyện để đọc</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+
+  const form = modal.querySelector('#paste-story-form');
+  const titleInput = modal.querySelector('#paste-story-title');
+  const textarea = modal.querySelector('#paste-story-textarea');
+  const submitBtn = modal.querySelector('#paste-story-submit');
+  const clipboardBtn = modal.querySelector('#paste-story-clipboard-btn');
+  const clearBtn = modal.querySelector('#paste-story-clear-btn');
+  let isSubmitting = false;
+
+  modal.querySelector('#paste-story-modal-close')?.addEventListener('click', closePasteStoryModal);
+  modal.querySelector('#paste-story-cancel')?.addEventListener('click', closePasteStoryModal);
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal && !isSubmitting) closePasteStoryModal();
+  });
+
+  textarea?.addEventListener('input', () => {
+    setPasteStoryStatus('');
+    updatePasteStoryStats();
+  });
+
+  textarea?.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      if (form && typeof form.requestSubmit === 'function') form.requestSubmit(submitBtn || undefined);
+      else form?.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    }
+  });
+
+  clipboardBtn?.addEventListener('click', async () => {
+    if (!navigator.clipboard?.readText) {
+      setPasteStoryStatus('Trình duyệt không cho phép đọc clipboard tự động — hãy bấm Ctrl+V vào ô bên dưới.', true);
+      textarea?.focus();
+      return;
+    }
+    try {
+      const clipText = await navigator.clipboard.readText();
+      if (!clipText || !clipText.trim()) {
+        setPasteStoryStatus('Clipboard hiện đang trống.', true);
+        return;
+      }
+      if (textarea) {
+        textarea.value = clipText;
+        updatePasteStoryStats();
+        setPasteStoryStatus('');
+        textarea.focus();
+      }
+    } catch (_) {
+      setPasteStoryStatus('Hãy cấp quyền Clipboard hoặc bấm Ctrl+V trực tiếp vào ô nội dung.', true);
+      textarea?.focus();
+    }
+  });
+
+  clearBtn?.addEventListener('click', () => {
+    if (titleInput) titleInput.value = '';
+    if (textarea) {
+      textarea.value = '';
+      textarea.focus();
+    }
+    setPasteStoryStatus('');
+    updatePasteStoryStats();
+  });
+
+  form?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (isSubmitting) return;
+    const rawText = textarea?.value || '';
+    const customTitle = titleInput?.value || '';
+
+    isSubmitting = true;
+    const origLabel = submitBtn?.textContent || 'Nạp truyện để đọc';
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Đang nạp truyện...';
+    }
+    setPasteStoryStatus('');
+
+    try {
+      const loadedName = await loadPastedStory(rawText, customTitle);
+      if (loadedName) {
+        if (titleInput) titleInput.value = '';
+        if (textarea) textarea.value = '';
+        updatePasteStoryStats();
+        closePasteStoryModal();
+      }
+    } catch (error) {
+      setPasteStoryStatus(error?.message || 'Không thể nạp nội dung truyện vừa dán.', true);
+    } finally {
+      isSubmitting = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = origLabel;
+      }
+    }
+  });
+
+  return modal;
+}
+
+function openPasteStoryModal(initialText = '') {
+  const modal = ensurePasteStoryModal();
+  const booksMenu = document.getElementById('univ-books-dropdown-menu');
+  if (booksMenu) booksMenu.style.display = 'none';
+
+  setPasteStoryStatus('');
+  const textarea = document.getElementById('paste-story-textarea');
+  if (textarea && typeof initialText === 'string' && initialText.length > 0) {
+    textarea.value = initialText;
+  }
+  updatePasteStoryStats();
+
+  modal.style.display = 'flex';
+  modal.classList.add('show');
+  modal.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('modal-open');
+
+  setTimeout(() => {
+    textarea?.focus();
+  }, 60);
+}
+
+function closePasteStoryModal() {
+  const modal = document.getElementById('paste-story-modal');
+  if (!modal) return;
+  modal.classList.remove('show');
+  modal.style.display = 'none';
+  modal.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('modal-open');
+}
+
 function initOnlineStoryPicker() {
   const picker = document.getElementById('online-story-picker');
   const toggle = document.getElementById('online-story-toggle');
@@ -6396,21 +6692,35 @@ async function updatePortalUploadUI() {
               <span class="duo-upload-name" id="portal-pdf-filename">Chưa chọn file truyện</span>
               <span class="duo-upload-status-pill" id="portal-upload-status-pill">Chưa có truyện</span>
             </div>
-            <span class="duo-upload-hint" id="portal-upload-hint">Bấm nút bên cạnh để tải file .PDF, .TXT, .EPUB hoặc .HTML từ máy (hỗ trợ chọn nhiều file)</span>
+            <span class="duo-upload-hint" id="portal-upload-hint">Chọn file (.PDF, .TXT, .EPUB, .HTML) hoặc dán trực tiếp nội dung truyện</span>
           </div>
         </div>
-        <label for="portal-file-input" class="portal-file-change-btn" id="portal-upload-btn-label">
-          <span class="btn-icon" id="portal-upload-btn-icon">
+        <div class="duo-upload-actions">
+          <label for="portal-file-input" class="portal-file-change-btn" id="portal-upload-btn-label">
+            <span class="btn-icon" id="portal-upload-btn-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </span>
+            <span id="portal-upload-btn-text">Tải truyện lên</span>
+          </label>
+          <button type="button" class="portal-file-paste-btn" id="portal-btn-paste-story" title="Dán toàn bộ nội dung truyện vào để đọc">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="17 8 12 3 7 8"></polyline>
-              <line x1="12" y1="3" x2="12" y2="15"></line>
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+              <path d="M9 12h6"></path>
+              <path d="M9 16h6"></path>
             </svg>
-          </span>
-          <span id="portal-upload-btn-text">Tải truyện lên</span>
-        </label>
+            <span>Dán văn bản</span>
+          </button>
+        </div>
       </div>
     `;
+    container.querySelector('#portal-btn-paste-story')?.addEventListener('click', () => {
+      openPasteStoryModal();
+    });
   } else {
     let displayList = records;
     if (displayList.length === 0 && hasLoadedDocument()) {
@@ -6438,6 +6748,13 @@ async function updatePortalUploadUI() {
               <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
             </svg>
             <span>Tìm truyện online</span>
+          </button>
+          <button type="button" class="portal-file-add-btn" id="portal-btn-paste-story-header" title="Nạp truyện mới bằng cách dán toàn bộ nội dung">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+            </svg>
+            <span>Dán văn bản</span>
           </button>
           <label for="portal-file-input" class="portal-file-add-btn" title="Nạp thêm truyện mới vào thư viện">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
@@ -6500,6 +6817,10 @@ async function updatePortalUploadUI() {
 
     container.querySelector('#portal-btn-open-online-modal')?.addEventListener('click', () => {
       openOnlineStoryModal();
+    });
+
+    container.querySelector('#portal-btn-paste-story-header')?.addEventListener('click', () => {
+      openPasteStoryModal();
     });
 
     container.querySelectorAll('.portal-book-delete-btn').forEach(btn => {
@@ -6821,6 +7142,10 @@ function goToHomePage() {
 }
 
 function initPortalTriggers() {
+  document.getElementById('portal-btn-paste-story')?.addEventListener('click', () => {
+    openPasteStoryModal();
+  });
+
   // Open Portal Buttons from theme headers and theme modal
   [
     'btn-open-portal-gsheet',
@@ -7354,21 +7679,37 @@ async function renderUniversalBooksDropdown() {
       <div class="unav-dropdown-empty">
         <span>Chưa có truyện nào trong thư viện.</span>
       </div>
-      <label for="file-pdf-input" class="unav-dropdown-add-btn">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        <span>Nạp file truyện mới</span>
-      </label>
+      <div class="unav-dropdown-empty-actions">
+        <label for="file-pdf-input" class="unav-dropdown-add-btn">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span>Nạp file</span>
+        </label>
+        <button type="button" class="unav-dropdown-add-btn unav-dropdown-paste-btn" id="univ-btn-paste-empty">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></svg>
+          <span>Dán chữ</span>
+        </button>
+      </div>
     `;
+    menu.querySelector('#univ-btn-paste-empty')?.addEventListener('click', () => {
+      menu.style.display = 'none';
+      openPasteStoryModal();
+    });
     return;
   }
 
   menu.innerHTML = `
     <div class="unav-dropdown-header">
       <span class="unav-dropdown-title">Thư viện truyện (${records.length})</span>
-      <label for="file-pdf-input" class="unav-dropdown-add-mini" title="Nạp thêm truyện">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-        <span>Nạp thêm</span>
-      </label>
+      <div class="unav-dropdown-header-actions">
+        <button type="button" class="unav-dropdown-add-mini unav-dropdown-paste-mini" id="univ-btn-paste-mini" title="Dán toàn bộ nội dung truyện">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></svg>
+          <span>Dán chữ</span>
+        </button>
+        <label for="file-pdf-input" class="unav-dropdown-add-mini" title="Nạp thêm truyện từ file">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          <span>Nạp file</span>
+        </label>
+      </div>
     </div>
     <div class="unav-dropdown-list">
       ${records.map(rec => {
@@ -7392,6 +7733,11 @@ async function renderUniversalBooksDropdown() {
       }).join('')}
     </div>
   `;
+
+  menu.querySelector('#univ-btn-paste-mini')?.addEventListener('click', () => {
+    menu.style.display = 'none';
+    openPasteStoryModal();
+  });
 
   // Click on item to switch book
   menu.querySelectorAll('.unav-dropdown-item').forEach(item => {
@@ -7827,6 +8173,7 @@ function initReadingTheme() {
   });
   const actions = {
     'reading-library': () => openReaderTools('library'),
+    'reading-paste': () => openPasteStoryModal(),
     'reading-toc': () => openReaderTools('toc'),
     'reading-bookmarks': () => openReaderTools('bookmarks'),
     'reading-save': () => addManualBookmark(),
@@ -7922,6 +8269,12 @@ function initEventListeners() {
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const pasteStoryModal = document.getElementById('paste-story-modal');
+      if (pasteStoryModal && pasteStoryModal.classList.contains('show')) {
+        e.preventDefault();
+        closePasteStoryModal();
+        return;
+      }
       const imgViewerModal = document.getElementById('stealth-image-viewer-modal');
       const workspaceModal = document.getElementById('workspace-personalization-modal');
       const donatePopup = document.getElementById('donate-welcome-popup');
@@ -8971,6 +9324,71 @@ const BOSS_VIEW_CONFIGS = [
   }))
 ];
 
+let bossReadingPosition = null;
+
+function findReadingItemNearViewportPoint(container, x, y) {
+  const pointedItem = document.elementFromPoint(x, y)?.closest('[data-index]');
+  if (pointedItem && container.contains(pointedItem)) return pointedItem;
+
+  // VS Code inserts several decorative code lines between story lines. The
+  // viewport sample often lands on one of those lines instead of a story item.
+  let nearest = null;
+  let nearestDistance = Infinity;
+  const containerRect = container.getBoundingClientRect();
+  container.querySelectorAll('[data-index]').forEach(item => {
+    const rect = item.getBoundingClientRect();
+    if (!rect.height || rect.bottom < containerRect.top || rect.top > containerRect.bottom) return;
+    const distance = Math.max(rect.top - y, y - rect.bottom, 0);
+    if (distance < nearestDistance) {
+      nearest = item;
+      nearestDistance = distance;
+    }
+  });
+  return nearest;
+}
+
+function captureBossReadingPosition() {
+  const container = getActiveScrollContainer();
+  if (!container || !state.allChunks.length) return null;
+  const rect = container.getBoundingClientRect();
+  const sampleX = rect.left + Math.min(220, rect.width / 2);
+  const sampleY = rect.top + Math.max(80, Math.min(rect.height * 0.45, rect.height - 40));
+  const anchor = findReadingItemNearViewportPoint(container, sampleX, sampleY);
+  const index = Number(anchor?.dataset.index);
+  return {
+    theme: state.theme,
+    container,
+    scrollTop: container.scrollTop,
+    index: Number.isInteger(index) && index >= 0 ? index : state.currentGlobalIndex,
+    anchorOffset: anchor ? anchor.getBoundingClientRect().top - rect.top : null
+  };
+}
+
+function restoreBossReadingPosition(position) {
+  if (!position || position.theme !== state.theme || !state.allChunks.length) return;
+  const container = getActiveScrollContainer();
+  if (!container || container !== position.container) return;
+  stopReadingScrollAnimation(container);
+  if (state.theme === 'theme-vscode') {
+    renderContinuousView(false, position.index, false, { activeIndex: position.index, scrollToTarget: false });
+    const alignAnchor = () => {
+      if (state.bossModeActive || state.theme !== position.theme || getActiveScrollContainer() !== container) return;
+      const anchor = container.querySelector(`[data-index="${position.index}"]`);
+      if (anchor && position.anchorOffset !== null) {
+        container.scrollTop += anchor.getBoundingClientRect().top - container.getBoundingClientRect().top - position.anchorOffset;
+      }
+    };
+    alignAnchor();
+    // The VS Code gutter synchronizes wrapped line heights on animation frames.
+    // Re-align after that layout work so the visible story line stays put.
+    requestAnimationFrame(() => requestAnimationFrame(alignAnchor));
+  } else {
+    container.scrollTop = position.scrollTop;
+  }
+  if (position.index !== state.currentGlobalIndex) setActiveRow(position.index, false);
+  suppressScrollSyncUntil = Date.now() + 400;
+}
+
 function toggleBossKey() {
   if (typeof closeStoryImageViewer === 'function') {
     closeStoryImageViewer();
@@ -8979,6 +9397,7 @@ function toggleBossKey() {
     closeSocialCommentsViewer();
   }
   const isBossActive = !state.bossModeActive;
+  if (isBossActive) bossReadingPosition = captureBossReadingPosition();
   state.bossModeActive = isBossActive;
 
   const bossButtons = BOSS_KEY_BUTTON_IDS.map(id => document.getElementById(id));
@@ -9006,9 +9425,12 @@ function toggleBossKey() {
   if (state.theme === 'theme-vscode') {
     if (isBossActive) {
       renderVSCodeBossCode();
-    } else {
-      renderContinuousView(true);
     }
+  }
+  if (!isBossActive) {
+    if (bossReadingPosition) restoreBossReadingPosition(bossReadingPosition);
+    else if (state.theme === 'theme-vscode') renderContinuousView(true);
+    bossReadingPosition = null;
   }
 }
 window.__stealthAppToggleBossMode = toggleBossKey;
@@ -10800,11 +11222,20 @@ function renderVSCodeBossCode() {
     const codeEl = document.createElement('div');
     codeEl.className = 'vsc-code-line';
     
-    let html = escapeHtml(line)
-      .replace(/\b(import|from|class|def|return|async|await|if|not|raise)\b/g, '<span class="kw">$1</span>')
-      .replace(/\b(self|status_code|detail)\b/g, '<span class="var">$1</span>')
-      .replace(/(".*?")/g, '<span class="str">$1</span>')
-      .replace(/(#.*)/g, '<span class="cm">$1</span>');
+    const syntaxPattern = /(#.*$)|("(?:\\.|[^"])*")|\b(import|from|class|def|return|async|await|if|not|raise)\b|\b(self|status_code|detail)\b/g;
+    let html = '';
+    let lastIndex = 0;
+    for (const m of String(line).matchAll(syntaxPattern)) {
+      if (m.index > lastIndex) html += escapeHtml(line.slice(lastIndex, m.index));
+      const safe = escapeHtml(m[0]);
+      if (m[1]) html += `<span class="cm">${safe}</span>`;
+      else if (m[2]) html += `<span class="str">${safe}</span>`;
+      else if (m[3]) html += `<span class="kw">${safe}</span>`;
+      else if (m[4]) html += `<span class="var">${safe}</span>`;
+      else html += safe;
+      lastIndex = m.index + m[0].length;
+    }
+    if (lastIndex < line.length) html += escapeHtml(line.slice(lastIndex));
 
     codeEl.innerHTML = html || '&nbsp;';
     codeContainer.appendChild(codeEl);
@@ -11907,6 +12338,7 @@ function handleContainerScroll(container) {
   scrollThrottleTimer = true;
   requestAnimationFrame(() => {
     scrollThrottleTimer = false;
+    if (state.bossModeActive || Date.now() < suppressScrollSyncUntil || container !== getActiveScrollContainer()) return;
     const rect = container.getBoundingClientRect();
     const sampleX = rect.left + Math.min(220, rect.width / 2);
     const sampleY = rect.top + Math.max(80, Math.min(rect.height * 0.45, rect.height - 40));
@@ -11923,7 +12355,7 @@ function handleContainerScroll(container) {
       }
     }
 
-    const itemEl = el.closest('[data-index]');
+    const itemEl = findReadingItemNearViewportPoint(container, sampleX, sampleY);
     if (itemEl && itemEl.dataset.index) {
       const idx = parseInt(itemEl.dataset.index);
       if (!isNaN(idx) && idx !== state.currentGlobalIndex) {
