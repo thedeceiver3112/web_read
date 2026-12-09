@@ -3231,32 +3231,42 @@ body.theme-excel .section-break-badge {
 /* 3-Column Desktop Grid */
 .duo-main-grid {
   display: grid;
-  grid-template-columns: 310px 1fr 310px;
+  grid-template-columns: minmax(0, 1fr) 310px;
   gap: 20px;
-  align-items: stretch;
+  align-items: start;
+}
+
+.portal-content-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.portal-content-columns {
+  display: grid;
+  grid-template-columns: 310px minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
 }
 
 @media (max-width: 1280px) {
   .duo-main-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .portal-col-main {
-    grid-column: 1 / -1;
-    order: 1;
+  .portal-content-columns {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .portal-col-guide {
-    order: 2;
-  }
-  .portal-col-donate {
-    order: 3;
+  .portal-content-columns .portal-col-main {
+    grid-row: 1;
   }
 }
 
 @media (max-width: 768px) {
-  .duo-main-grid {
+  .portal-content-columns {
     grid-template-columns: minmax(0, 1fr);
   }
-  .duo-main-grid > * {
+  .portal-content-columns > * {
     min-width: 0;
   }
   .duo-upload-main {
@@ -3277,9 +3287,6 @@ body.theme-excel .section-break-badge {
   }
   .online-story-kicker {
     white-space: nowrap;
-  }
-  .portal-col-main {
-    grid-column: auto;
   }
 }
 
@@ -8178,14 +8185,11 @@ body.theme-autocad { font-family: "Segoe UI", Arial, sans-serif; background: #20
 .portal-col-left {
   display: flex;
   flex-direction: column;
-  height: 100%;
 }
 
 .portal-col-guide {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  flex: 1;
 }
 
 .portal-guide-content {
@@ -24259,7 +24263,13 @@ body.theme-zalo .zalo-info-sidebar {
 /* First-party affiliate banners: no external ad scripts or frames. */
 .affiliate-slot[hidden] { display: none !important; }
 .affiliate-slot-sidebar { margin-top: 20px; }
-.affiliate-slot-footer { width: min(1492px, calc(100% - 48px)); margin: 0 auto 24px; }
+.affiliate-slot-guide { width: 100%; min-width: 0; }
+.affiliate-slot-guide .affiliate-banner { gap: 10px; padding: 14px; }
+.affiliate-slot-guide .affiliate-banner-image { max-height: 220px; }
+.affiliate-slot-guide .affiliate-banner-title { font-size: 16px; }
+.affiliate-slot-guide .affiliate-banner-description { font-size: 12px; line-height: 1.5; }
+.affiliate-slot-guide .affiliate-banner-cta { padding: 9px 10px; font-size: 12px; }
+.affiliate-slot-footer { width: 100%; min-width: 0; }
 .affiliate-slot-rail { display: none; }
 .affiliate-banner {
   display: flex;
@@ -24295,7 +24305,6 @@ body.theme-zalo .zalo-info-sidebar {
 .affiliate-card .affiliate-banner-description { font-size: 12px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .affiliate-card .affiliate-banner-cta { margin-top: auto; padding: 8px 10px; font-size: 12px; }
 @media (max-width: 520px) {
-  .affiliate-slot-footer { width: calc(100% - 24px); }
   .affiliate-grid { padding: 14px 12px; }
   .affiliate-grid-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }

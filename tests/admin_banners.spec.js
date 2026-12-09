@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const admin = { enabled: true, authenticated: true, csrfToken: 'csrf-123', user: { email: 'nguyentranhaiphong2@gmail.com', displayName: 'Hai Phong' } };
-const slots = { sidebar: 'Cột phải trang chủ', footer: 'Cuối trang chủ', rail: 'Cột trái (chỉ màn hình rất rộng)' };
+const slots = { sidebar: 'Cột phải trang chủ', guide: 'Dưới Mẹo (cột hướng dẫn)', footer: 'Cuối trang chủ', rail: 'Cột trái (chỉ màn hình rất rộng)' };
 const json = body => ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
 
 test('asks for Google login before showing the banner manager', async ({ page }) => {
@@ -41,6 +41,7 @@ test('admin adds a Shopee banner, uploads a cropped image and saves with CSRF', 
   await expect(page.locator('#manager')).toBeVisible();
   await expect(page.locator('#save-button')).toBeDisabled();
   await page.getByRole('button', { name: '+ Thêm banner' }).click();
+  await expect(page.locator('#f-slot option[value="guide"]')).toHaveText('Dưới Mẹo (cột hướng dẫn)');
 
   await page.locator('#f-href').fill('http://not-secure.example');
   await expect(page.locator('#f-href-hint')).toHaveText('Link phải bắt đầu bằng https://');
@@ -84,6 +85,27 @@ test('homepage shows the banner from the API and rejects unsafe links', async ({
   await expect(page.locator('[data-affiliate-slot="footer"]')).toBeHidden();
 });
 
+test('guide banner appears directly below the tip at desktop and mobile widths', async ({ page }) => {
+  await page.route('**/api/affiliate/banners', route => route.fulfill(json({ banners: [
+    { id: 'guide1', slot: 'guide', title: 'Sách tham khảo', href: 'https://s.shopee.vn/guide1', image: '' }
+  ] })));
+  await page.goto('/');
+  const guide = page.locator('[data-affiliate-slot="guide"]');
+  await expect(guide).toBeVisible();
+  await expect(guide.locator('a.affiliate-banner')).toHaveAttribute('href', 'https://s.shopee.vn/guide1');
+  await expect(page.locator('.guide-tip-card + [data-affiliate-slot="guide"]')).toHaveCount(1);
+  await expect(page.locator('[data-affiliate-slot="sidebar"]')).toBeHidden();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const tipBox = await page.locator('.guide-tip-card').boundingBox();
+    const bannerBox = await guide.boundingBox();
+    const guideBox = await page.locator('.portal-col-guide').boundingBox();
+    expect(bannerBox.y).toBeGreaterThan(tipBox.y + tipBox.height);
+    expect(bannerBox.x).toBeGreaterThanOrEqual(guideBox.x);
+    expect(bannerBox.x + bannerBox.width).toBeLessThanOrEqual(guideBox.x + guideBox.width + 1);
+  }
+});
+
 test('footer shows every footer banner side by side, in admin order', async ({ page }) => {
   const footer = Array.from({ length: 10 }, (_, i) => ({ id: `f${i}`, slot: 'footer', title: `Sản phẩm ${i + 1}`, href: `https://s.shopee.vn/p${i}`, image: '' }));
   await page.route('**/api/affiliate/banners', route => route.fulfill(json({ banners: footer })));
@@ -92,4 +114,34 @@ test('footer shows every footer banner side by side, in admin order', async ({ p
   await expect(cards).toHaveCount(8);
   await expect(cards.first()).toHaveAttribute('href', 'https://s.shopee.vn/p0');
   await expect(cards.nth(7).locator('.affiliate-banner-title')).toHaveText('Sản phẩm 8');
+});
+
+test('a tall right banner does not stretch the other cards or push down the footer banners', async ({ page }) => {
+  await page.route('**/api/affiliate/banners', route => route.fulfill(json({ banners: [
+    { id: 'right1', slot: 'sidebar', title: 'Quảng cáo cột phải', href: 'https://s.shopee.vn/right1', image: '' },
+    { id: 'foot1', slot: 'footer', title: 'Liên kết bên dưới', href: 'https://s.shopee.vn/foot1', image: '' }
+  ] })));
+  await page.goto('/');
+  await expect(page.locator('[data-affiliate-slot="sidebar"] a')).toBeVisible();
+  await expect(page.locator('[data-affiliate-slot="footer"] a')).toBeVisible();
+  await page.addStyleTag({ content: '.affiliate-slot-sidebar .affiliate-banner { min-height: 1400px; }' });
+
+  const right = await page.locator('[data-affiliate-slot="sidebar"]').boundingBox();
+  const footer = await page.locator('[data-affiliate-slot="footer"]').boundingBox();
+  const guide = await page.locator('.portal-col-guide').boundingBox();
+  const main = await page.locator('.portal-col-main').boundingBox();
+  expect(footer.y).toBeGreaterThan(Math.max(guide.y + guide.height, main.y + main.height));
+  expect(footer.y).toBeLessThan(right.y + right.height);
+  expect(main.height).toBeLessThan(right.height);
+
+  for (const width of [1000, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const narrowMain = await page.locator('.portal-col-main').boundingBox();
+    const narrowGuide = await page.locator('.portal-col-guide').boundingBox();
+    const narrowFooter = await page.locator('[data-affiliate-slot="footer"]').boundingBox();
+    const narrowRight = await page.locator('[data-affiliate-slot="sidebar"]').boundingBox();
+    expect(narrowMain.y + narrowMain.height).toBeLessThan(narrowGuide.y);
+    expect(narrowGuide.y + narrowGuide.height).toBeLessThan(narrowFooter.y);
+    expect(narrowFooter.y + narrowFooter.height).toBeLessThan(narrowRight.y);
+  }
 });

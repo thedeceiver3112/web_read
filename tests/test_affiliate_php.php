@@ -31,6 +31,7 @@ $base = ['slot' => 'sidebar', 'href' => 'https://s.shopee.vn/abc', 'title' => 'S
 $clean = affiliate_clean_banner($base + ['title' => "  Sách\x00 hay  ", 'note' => 'nội bộ']);
 check($clean['title'] === 'Sách  hay' || $clean['title'] === 'Sách hay', 'control chars stripped');
 check(preg_match('/^[a-f0-9]{16}$/', $clean['id']) === 1 && $clean['enabled'] === true, 'id generated, enabled by default');
+check(affiliate_clean_banner(['slot' => 'guide'] + $base)['slot'] === 'guide', 'guide slot accepted');
 expect_invalid(fn() => affiliate_clean_banner(['href' => 'http://shopee.vn'] + $base), 'https://');
 expect_invalid(fn() => affiliate_clean_banner(['href' => 'javascript:alert(1)'] + $base), 'https://');
 expect_invalid(fn() => affiliate_clean_banner(['slot' => 'header'] + $base), 'vị trí');

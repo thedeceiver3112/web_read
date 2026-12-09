@@ -12,6 +12,7 @@ if (realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')) === __FILE__) {
 
 const AFFILIATE_SLOTS = [
     'sidebar' => 'Cột phải trang chủ',
+    'guide' => 'Dưới Mẹo (cột hướng dẫn)',
     'footer' => 'Cuối trang chủ',
     'rail' => 'Cột trái (chỉ màn hình rất rộng)',
 ];

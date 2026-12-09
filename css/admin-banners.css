@@ -96,6 +96,11 @@
 .preview-wrap { padding-top: 6px; border-top: 1px solid var(--border); }
 .preview { padding: 14px; border-radius: 6px; background: #f5f5f4; }
 .preview-slot-sidebar .affiliate-banner { max-width: 340px; margin: 0 auto; }
+.preview-slot-guide .affiliate-banner { max-width: 300px; margin: 0 auto; gap: 10px; padding: 14px; }
+.preview-slot-guide .affiliate-banner-image { max-height: 220px; }
+.preview-slot-guide .affiliate-banner-title { font-size: 16px; }
+.preview-slot-guide .affiliate-banner-description { font-size: 12px; line-height: 1.5; }
+.preview-slot-guide .affiliate-banner-cta { padding: 9px 10px; font-size: 12px; }
 .preview-slot-rail .affiliate-banner { width: 160px; margin: 0 auto; padding: 20px 14px; }
 .affiliate-grid { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid #ecd3c9; border-top: 3px solid #ee4d2d; border-radius: 8px; background: #fffaf7; }
 .affiliate-grid > .affiliate-banner-label { text-align: center; }

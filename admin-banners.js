@@ -1,7 +1,7 @@
 'use strict';
 
 const $ = id => document.getElementById(id);
-const DEFAULT_SLOTS = { sidebar: 'Cột phải trang chủ', footer: 'Cuối trang chủ', rail: 'Cột trái (chỉ màn hình rất rộng)' };
+const DEFAULT_SLOTS = { sidebar: 'Cột phải trang chủ', guide: 'Dưới Mẹo (cột hướng dẫn)', footer: 'Cuối trang chủ', rail: 'Cột trái (chỉ màn hình rất rộng)' };
 const MAX_OUTPUT_SIDE = 1200;
 
 const state = {
@@ -205,6 +205,7 @@ function renderEditor() {
   el.slotHint.textContent = {
     footer: `Cuối trang hiện tất cả banner đang bật thành các thẻ nhỏ cạnh nhau, theo thứ tự trong danh sách (tối đa 8, hiện có ${footerCount}). Ảnh nên ngang 4:3.`,
     sidebar: 'Nhiều banner ở cột phải thì mỗi lần tải trang hiện ngẫu nhiên 1 cái.',
+    guide: 'Hiện ngay dưới ô Mẹo ở cột hướng dẫn. Nhiều banner thì mỗi lần tải trang hiện ngẫu nhiên 1 cái; ảnh ngang 16:9 phù hợp nhất.',
     rail: 'Cột trái chỉ hiện trên màn hình rất rộng (từ 1880px). Nhiều banner thì hiện ngẫu nhiên 1 cái.'
   }[banner.slot] || '';
   if (document.activeElement !== el.image) el.image.value = banner.image.startsWith('/api/') ? '' : banner.image;
