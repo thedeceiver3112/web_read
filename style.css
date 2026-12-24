@@ -550,7 +550,7 @@ body.theme-googlesheets .theme-header-container {
   white-space: nowrap;
 }
 
-.gs-page-controls, .gs-autoscroll-controls { display: flex; align-items: center; gap: 3px; }
+.gs-page-controls { display: flex; align-items: center; gap: 3px; }
 .gs-mini-btn {
   background: white;
   border: 1px solid #c4c7c5;
@@ -650,7 +650,7 @@ body.theme-excel {
 .stealth-tools-group .ribbon-subgroup { gap: 14px; align-items: center; }
 .stealth-opt { display: flex; flex-direction: column; gap: 2px; }
 .stealth-opt label { font-size: 10px; color: #605e5c; font-weight: 500; }
-.page-controls, .auto-scroll-controls { display: flex; align-items: center; gap: 4px; }
+.page-controls { display: flex; align-items: center; gap: 4px; }
 .mini-btn { background: white; border: 1px solid var(--excel-border); border-radius: 2px; height: 22px; padding: 0 6px; font-size: 11px; cursor: pointer; }
 .mini-btn.play-btn { font-weight: 600; color: var(--excel-green); border-color: var(--excel-green); }
 .mini-btn.play-btn.playing { color: #d83b01; border-color: #d83b01; }
@@ -15294,6 +15294,37 @@ body.controls-hidden {
   padding-top: 0 !important;
 }
 
+#reader-keyboard-lock {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+#reader-keyboard-lock[aria-pressed="true"] {
+  background: #854d0e;
+  border-color: #fbbf24;
+  color: #fff;
+}
+@media (max-width: 1366px) {
+  #reader-keyboard-lock span { display: none; }
+}
+body:has(#reader-keyboard-lock):not(.controls-hidden):not(:has(.reader-tools-modal.open, .stealth-modal-overlay.show)) #reader-keyboard-unlock {
+  display: none;
+}
+#reader-keyboard-unlock:not([hidden]) {
+  position: fixed;
+  top: calc(var(--unav-height, 40px) + 8px);
+  right: 16px;
+  z-index: 1500000;
+  padding: 5px 10px;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  color: #f8fafc;
+  background: #1e293b;
+  font: 500 12px/1.4 "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
 .universal-reader-navbar {
   position: fixed;
   top: 0;
@@ -16033,36 +16064,7 @@ body.boss-mode-active .online-chapter-next-button {
   font-size: 12px;
 }
 
-/* Layout & Line Customizer Dropdown */
-.unav-btn-layout {
-  gap: 5px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.unav-btn-layout:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: #f8fafc;
-}
-
-.unav-layout-dropdown-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  min-width: 370px;
-  max-width: 440px;
-  background: #0f172a !important;
-  border: 1px solid #334155 !important;
-  border-radius: 12px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85), 0 8px 16px rgba(0, 0, 0, 0.6);
-  z-index: 100005;
-  overflow: hidden;
-  animation: unavDropdownFadeIn 0.18s ease-out;
-  display: flex;
-  flex-direction: column;
-}
-
+/* Reader Tools layout controls */
 .unav-layout-dropdown-content {
   padding: 12px 14px;
   display: flex;
@@ -16456,24 +16458,6 @@ body.boss-mode-active .online-chapter-next-button {
   border-color: #38bdf8;
   background: rgba(0, 0, 0, 0.5);
   box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
-}
-
-/* Autoscroll button */
-.unav-btn-autoscroll {
-  background: rgba(59, 130, 246, 0.1);
-  color: #60a5fa;
-  border-color: rgba(59, 130, 246, 0.25);
-}
-.unav-btn-autoscroll:hover {
-  background: rgba(59, 130, 246, 0.2);
-  border-color: rgba(59, 130, 246, 0.45);
-  color: #93c5fd;
-}
-.unav-btn-autoscroll.playing {
-  background: rgba(245, 158, 11, 0.15) !important;
-  border-color: rgba(245, 158, 11, 0.4) !important;
-  color: #fbbf24 !important;
-  font-weight: 600;
 }
 
 /* Bookmark button */
@@ -19258,12 +19242,21 @@ body.theme-chatgpt.dark-mode [data-stealth-key]:focus {
 .reader-tools-content:focus-visible { outline: 2px solid #0969da; outline-offset: -3px; }
 /* Material-inspired surfaces and controls for the reader settings dialog. */
 #reader-tools-modal .reader-tools-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  overflow: clip;
   font-family: Roboto, 'Segoe UI', Arial, sans-serif;
   color: #202124;
   border: 0;
   border-radius: 24px;
   box-shadow: 0 24px 64px #18243833, 0 4px 16px #1824381a;
 }
+#reader-tools-modal .reader-tools-workspace { grid-template-rows: minmax(0, 1fr); }
+#reader-tools-modal .reader-tools-content,
+#reader-tools-modal .reader-tools-tabs { overscroll-behavior: contain; }
 #reader-tools-modal .reader-tools-header { padding: 16px 24px; border-color: #e8eaed; }
 #reader-tools-modal .reader-tools-header strong { font-size: 20px; font-weight: 600; }
 #reader-tools-modal .reader-tools-heading-icon { background: #e8f0fe; color: #1967d2; border-radius: 12px; width: 44px; height: 44px; }

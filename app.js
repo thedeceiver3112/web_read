@@ -2,7 +2,7 @@
  * Multi-Theme The Deceiver - Core Logic
  * Supports: Google Sheets (Online), Microsoft Excel 365, and Real VS Code IDE
  * Fast PDF, TXT, EPUB, and HTML parsing with local-first processing,
- * Boss Key (ESC), Auto-advance, and local persistence.
+ * Boss Key (ESC) and local persistence.
  */
 
 let pdfLibraryPromise = null;
@@ -100,9 +100,6 @@ const state = {
   preserveIndents: true,
   compactBlankLines: false,
   rawText: '',
-  isAutoScrolling: false,
-  autoScrollInterval: null,
-  autoScrollDelay: 5000,
   bossModeActive: false,
   previousSheetId: 'view-sheet-story',
   fontSize: 11,
@@ -715,7 +712,6 @@ function getHybridSettingsValues() {
     lineHeight: state.lineHeight,
     fontFamily: state.fontFamily,
     readingMode: state.readingMode,
-    autoScrollDelay: state.autoScrollDelay,
     textDimLevel: state.textDimLevel,
     layoutMode: state.layoutMode,
     chunkMode: state.chunkMode,
@@ -1060,7 +1056,7 @@ async function pullHybridDocument() {
 
     const remoteSettings = remote.settings;
     if (remoteSettings?.values && Number(remoteSettings.updatedAt) > Number(localStorage.getItem(HYBRID_SETTINGS_UPDATED_KEY) || 0)) {
-      const allowed = ['fontSize', 'lineHeight', 'fontFamily', 'readingMode', 'autoScrollDelay', 'textDimLevel', 'layoutMode', 'chunkMode', 'maxCharsPerLine', 'preserveIndents', 'compactBlankLines'];
+      const allowed = ['fontSize', 'lineHeight', 'fontFamily', 'readingMode', 'textDimLevel', 'layoutMode', 'chunkMode', 'maxCharsPerLine', 'preserveIndents', 'compactBlankLines'];
       allowed.forEach(key => {
         if (Object.prototype.hasOwnProperty.call(remoteSettings.values, key)) state[key] = remoteSettings.values[key];
       });
@@ -1868,7 +1864,11 @@ function initReaderToolsUI() {
     renderReaderToolsPanel(tabs[nextIndex].dataset.readerTab);
   });
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && modal.classList.contains('open')) closeReaderTools();
+    if (event.key === 'Escape' && modal.classList.contains('open')) {
+      event.preventDefault();
+      closeReaderTools();
+      return;
+    }
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && hasLoadedDocument()) {
       event.preventDefault();
       openReaderTools('search');
@@ -1879,11 +1879,18 @@ function initReaderToolsUI() {
 function openReaderTools(tab = 'search') {
   initReaderToolsUI();
   const modal = document.getElementById('reader-tools-modal');
-  readerToolsLastFocusedElement = document.activeElement;
+  if (!modal.classList.contains('open')) readerToolsLastFocusedElement = document.activeElement;
+  else if (tab === 'search' && modal.querySelector('#reader-search-input')) {
+    const input = modal.querySelector('#reader-search-input');
+    input.focus({ preventScroll: true });
+    input.select();
+    document.getElementById('reader-tools-content').scrollTop = 0;
+    return;
+  }
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   renderReaderToolsPanel(tab);
-  requestAnimationFrame(() => modal.querySelector(`[data-reader-tab="${tab}"]`)?.focus());
+  if (tab !== 'search') modal.querySelector(`[data-reader-tab="${tab}"]`)?.focus({ preventScroll: true });
 }
 
 function closeReaderTools() {
@@ -1891,7 +1898,7 @@ function closeReaderTools() {
   if (!modal) return;
   modal.classList.remove('open');
   modal.setAttribute('aria-hidden', 'true');
-  if (readerToolsLastFocusedElement?.isConnected) readerToolsLastFocusedElement.focus();
+  if (readerToolsLastFocusedElement?.isConnected) readerToolsLastFocusedElement.focus({ preventScroll: true });
 }
 
 async function renderReaderToolsPanel(tab = 'search') {
@@ -2259,7 +2266,7 @@ function renderSearchPanel(content) {
       closeReaderTools();
     }));
   });
-  setTimeout(() => input.focus(), 0);
+  input.focus({ preventScroll: true });
 }
 
 function jumpToChunk(index, highlight = false) {
@@ -2785,7 +2792,6 @@ function loadSavedState() {
       state.lineHeight = data.lineHeight || '1.75';
       state.fontFamily = data.fontFamily || (state.theme === 'theme-googlesheets' ? 'Arial' : 'Calibri');
       state.readingMode = (state.theme === 'theme-googlesheets') ? 'grid' : (data.readingMode || 'grid');
-      state.autoScrollDelay = data.autoScrollDelay || 5000;
       state.textDimLevel = data.textDimLevel || 100;
       state.wrapText = data.wrapText !== undefined ? data.wrapText : true;
       state.layoutMode = data.layoutMode || (state.wrapText ? 'wrap' : 'exact');
@@ -2837,7 +2843,6 @@ function saveState() {
       lineHeight: state.lineHeight,
       fontFamily: state.fontFamily,
       readingMode: state.readingMode,
-      autoScrollDelay: state.autoScrollDelay,
       textDimLevel: state.textDimLevel,
       wrapText: state.layoutMode === 'wrap',
       layoutMode: state.layoutMode,
@@ -3969,8 +3974,8 @@ function getStealthSettingsModalHTML() {
             <li><kbd>↓</kbd> hoặc <kbd>J</kbd> : Chuyển sang câu/dòng tiếp theo.</li>
             <li><kbd>↑</kbd> hoặc <kbd>K</kbd> : Lùi lại dòng trước.</li>
             <li><kbd>PageDown</kbd> / <kbd>PageUp</kbd> : Sang phần đọc tiếp theo / phần trước.</li>
-            <li><kbd>Space</kbd> : Bật / tắt chế độ tự động cuộn (Auto-advance).</li>
             <li><kbd>H</kbd> : Ẩn / hiện toàn bộ thanh điều khiển đọc.</li>
+            <li><kbd>F8</kbd> khóa hoặc mở bàn phím trong trang đọc. Khi khóa vẫn dùng được chuột, ESC và F2.</li>
           </ul>
         </div>
 
@@ -7475,21 +7480,6 @@ function initUniversalNavbar() {
           <button class="unav-btn-sm" id="univ-btn-font-inc" title="Tăng cỡ chữ ( ] )">A+</button>
         </div>
 
-        <div class="unav-dropdown-wrapper" id="univ-layout-dropdown-wrap">
-          <button class="unav-btn unav-btn-layout" id="univ-btn-layout-options" title="Tùy chỉnh bố cục dòng & ngắt chữ (Giữ nguyên dòng gốc, cố định số chữ, giãn dòng...)">
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" y1="10" x2="3" y2="10"></line><line x1="21" y1="6" x2="3" y2="6"></line><line x1="21" y1="14" x2="3" y2="14"></line><line x1="21" y1="18" x2="3" y2="18"></line></svg>
-            <span id="univ-layout-mode-label">Tự ngắt</span>
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="unav-layout-dropdown-menu" id="univ-layout-dropdown-menu" style="display: none;"></div>
-        </div>
-
-        <button class="unav-btn unav-btn-autoscroll" id="univ-btn-autoscroll" title="Tự cuộn đọc rảnh tay (Phím Space)">
-          <span class="unav-autoscroll-icon-box">
-            <svg class="unav-autoscroll-icon" width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-          </span>
-          <span class="unav-autoscroll-text">Tự cuộn</span>
-        </button>
         <button class="unav-btn unav-btn-bookmark" id="univ-btn-bookmark" title="Lưu vị trí đang đọc trên thiết bị này">
           <svg class="unav-bookmark-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
           <span class="unav-bookmark-text">Đánh dấu</span>
@@ -7566,9 +7556,6 @@ function initUniversalNavbar() {
   const btnFontInc = document.getElementById('univ-btn-font-inc');
   if (btnFontInc) btnFontInc.addEventListener('click', (e) => { e.preventDefault(); changeFontSize(1); });
 
-  const btnAutoscroll = document.getElementById('univ-btn-autoscroll');
-  if (btnAutoscroll) btnAutoscroll.addEventListener('click', toggleAutoScroll);
-
   const btnBookmark = document.getElementById('univ-btn-bookmark');
   if (btnBookmark) btnBookmark.addEventListener('click', () => addManualBookmark());
 
@@ -7613,28 +7600,13 @@ function initUniversalNavbar() {
   if (btnSwitchBook) {
     btnSwitchBook.addEventListener('click', (e) => {
       e.stopPropagation();
-      const layoutMenu = document.getElementById('univ-layout-dropdown-menu');
-      if (layoutMenu) layoutMenu.style.display = 'none';
       toggleUniversalBooksDropdown();
     });
   }
   if (fileBadgeEl) {
     fileBadgeEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      const layoutMenu = document.getElementById('univ-layout-dropdown-menu');
-      if (layoutMenu) layoutMenu.style.display = 'none';
       toggleUniversalBooksDropdown();
-    });
-  }
-
-  // Layout & Line Customizer dropdown
-  const btnLayoutOptions = document.getElementById('univ-btn-layout-options');
-  if (btnLayoutOptions) {
-    btnLayoutOptions.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const booksMenu = document.getElementById('univ-books-dropdown-menu');
-      if (booksMenu) booksMenu.style.display = 'none';
-      toggleUniversalLayoutDropdown();
     });
   }
 
@@ -7646,13 +7618,7 @@ function initUniversalNavbar() {
         booksMenu.style.display = 'none';
       }
     }
-    const layoutWrap = document.getElementById('univ-layout-dropdown-wrap');
-    const layoutMenu = document.getElementById('univ-layout-dropdown-menu');
-    if (layoutMenu && layoutMenu.style.display !== 'none') {
-      if (!layoutWrap || !layoutWrap.contains(e.target)) {
-        layoutMenu.style.display = 'none';
-      }
-    }
+
   });
 
   syncUniversalNavbar();
@@ -7861,209 +7827,12 @@ function rechunkActiveDocument() {
   syncUniversalNavbar();
 }
 
-async function toggleUniversalLayoutDropdown() {
-  const menu = document.getElementById('univ-layout-dropdown-menu');
-  if (!menu) return;
-  if (menu.style.display === 'none' || !menu.style.display) {
-    renderUniversalLayoutDropdown();
-    menu.style.display = 'flex';
-  } else {
-    menu.style.display = 'none';
-  }
-}
-
-function renderUniversalLayoutDropdown() {
-  const menu = document.getElementById('univ-layout-dropdown-menu');
-  if (!menu) return;
-
-  const isExact = state.layoutMode === 'exact';
-  const isWrap = state.layoutMode === 'wrap';
-  const isCustom = state.layoutMode === 'custom';
-
-  const fonts = ['Arial', 'Calibri', 'Consolas, monospace', 'Roboto', 'Times New Roman'];
-  const lineHeights = [
-    { val: '1.2', label: '1.2x (Chặt)' },
-    { val: '1.5', label: '1.5x (Vừa)' },
-    { val: '1.75', label: '1.75x (Chuẩn)' },
-    { val: '2.0', label: '2.0x (Thưa)' }
-  ];
-
-  menu.innerHTML = `
-    <div class="unav-dropdown-header">
-      <span class="unav-dropdown-title">Bố cục & Định dạng dòng</span>
-    </div>
-    <div class="unav-layout-dropdown-content">
-      <!-- 1. Chế độ ngắt dòng -->
-      <div class="unav-layout-section">
-        <div class="unav-layout-section-label">1. Chế độ hiển thị & ngắt dòng</div>
-        
-        <div class="unav-layout-card-option ${isExact ? 'active' : ''}" data-layout-mode="exact">
-          <div class="unav-layout-card-title">
-            <span class="unav-dropdown-check">${isExact ? '✓' : '○'}</span>
-            <strong>Giữ nguyên 100% dòng gốc (Khuyên dùng)</strong>
-          </div>
-          <div class="unav-layout-card-desc">1 dòng file = 1 dòng đọc. Chữ giữ nguyên hàng, không bao giờ bị xê dịch hay rớt xuống dòng.</div>
-        </div>
-
-        <div class="unav-layout-card-option ${isWrap ? 'active' : ''}" data-layout-mode="wrap">
-          <div class="unav-layout-card-title">
-            <span class="unav-dropdown-check">${isWrap ? '✓' : '○'}</span>
-            <strong>Tự động xuống dòng (Wrap Text)</strong>
-          </div>
-          <div class="unav-layout-card-desc">Tự ngắt dòng khi chạm mép khung/cột để chữ vừa khít chiều rộng màn hình.</div>
-        </div>
-
-        <div class="unav-layout-card-option ${isCustom ? 'active' : ''}" data-layout-mode="custom">
-          <div class="unav-layout-card-title">
-            <span class="unav-dropdown-check">${isCustom ? '✓' : '○'}</span>
-            <strong>Cố định số chữ trên 1 dòng</strong>
-          </div>
-          <div class="unav-layout-card-desc">Ngắt dòng cứng theo giới hạn số ký tự tối đa:</div>
-          <div class="unav-layout-pills-row">
-            ${[50, 70, 80, 100, 120].map(cnt => `
-              <button class="unav-layout-pill-btn ${state.maxCharsPerLine === cnt ? 'active' : ''}" data-max-chars="${cnt}">${cnt} chữ</button>
-            `).join('')}
-          </div>
-        </div>
-      </div>
-
-      <!-- 2. Cơ chế tách nội dung khi nạp -->
-      <div class="unav-layout-section">
-        <div class="unav-layout-section-label">2. Phân tách dòng đọc</div>
-        <div class="unav-layout-pills-row" style="margin-left:0;">
-          <button class="unav-layout-pill-btn ${state.chunkMode === 'line' ? 'active' : ''}" data-chunk-mode="line">Từng dòng gốc (Line-by-line)</button>
-          <button class="unav-layout-pill-btn ${state.chunkMode === 'paragraph' ? 'active' : ''}" data-chunk-mode="paragraph">Từng đoạn văn</button>
-          <button class="unav-layout-pill-btn ${state.chunkMode === 'sentence' ? 'active' : ''}" data-chunk-mode="sentence">Từng câu</button>
-        </div>
-      </div>
-
-      <!-- 3. Khoảng cách & Thụt lề -->
-      <div class="unav-layout-section">
-        <div class="unav-layout-section-label">3. Khoảng cách & Thụt lề</div>
-        <label class="unav-layout-checkbox-item">
-          <input type="checkbox" id="unav-chk-indents" ${state.preserveIndents ? 'checked' : ''} />
-          <span>Giữ nguyên thụt lề đầu dòng (Indents / Tabs / Khoảng trắng gốc)</span>
-        </label>
-      </div>
-
-      <!-- 4. Typography -->
-      <div class="unav-layout-section">
-        <div class="unav-layout-section-label">4. Font chữ & Giãn dòng</div>
-        <div class="unav-layout-grid-select">
-          <div class="unav-layout-select-group">
-            <span class="unav-layout-select-label">Phông chữ:</span>
-            <select class="unav-layout-select" id="unav-sel-font">
-              ${fonts.map(f => `<option value="${f}" ${state.fontFamily === f ? 'selected' : ''}>${f.includes('monospace') ? 'Monospace (Thẳng cột)' : f}</option>`).join('')}
-            </select>
-          </div>
-          <div class="unav-layout-select-group">
-            <span class="unav-layout-select-label">Giãn dòng:</span>
-            <select class="unav-layout-select" id="unav-sel-lineheight">
-              ${lineHeights.map(lh => `<option value="${lh.val}" ${state.lineHeight === lh.val ? 'selected' : ''}>${lh.label}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="unav-layout-footer">
-      <span class="unav-layout-status-tip">✓ Tự động áp dụng & lưu</span>
-      <button class="unav-layout-apply-btn" id="unav-btn-apply-layout">Đóng</button>
-    </div>
-  `;
-
-  // Handlers
-  menu.querySelectorAll('[data-layout-mode]').forEach(el => {
-    el.addEventListener('click', () => {
-      const mode = el.dataset.layoutMode;
-      state.layoutMode = mode;
-      state.wrapText = (mode === 'wrap');
-      if (mode === 'custom' || state.chunkMode === 'line') rechunkActiveDocument();
-      applyStyles();
-      saveState();
-      syncUniversalNavbar();
-      renderUniversalLayoutDropdown();
-      showPageFlipToast(mode === 'exact' ? 'Đã bật: Giữ nguyên 100% dòng gốc (không bẻ chữ)' : (mode === 'wrap' ? 'Đã bật: Tự động xuống dòng (Wrap text)' : `Đã đặt: Cố định ${state.maxCharsPerLine} chữ/dòng`));
-    });
-  });
-
-  menu.querySelectorAll('[data-max-chars]').forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      state.layoutMode = 'custom';
-      state.maxCharsPerLine = Number(btn.dataset.maxChars);
-      state.wrapText = false;
-      rechunkActiveDocument();
-      applyStyles();
-      saveState();
-      syncUniversalNavbar();
-      renderUniversalLayoutDropdown();
-      showPageFlipToast(`Đã cố định tối đa ${state.maxCharsPerLine} chữ trên 1 dòng.`);
-    });
-  });
-
-  menu.querySelectorAll('[data-chunk-mode]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const mode = btn.dataset.chunkMode;
-      state.chunkMode = mode;
-      rechunkActiveDocument();
-      applyStyles();
-      saveState();
-      syncUniversalNavbar();
-      renderUniversalLayoutDropdown();
-      showPageFlipToast(`Đã chuyển sang phân đoạn: ${mode === 'line' ? 'Từng dòng' : (mode === 'sentence' ? 'Từng câu' : 'Từng đoạn')}`);
-    });
-  });
-
-  const chkIndents = menu.querySelector('#unav-chk-indents');
-  if (chkIndents) {
-    chkIndents.addEventListener('change', () => {
-      state.preserveIndents = chkIndents.checked;
-      applyStyles();
-      saveState();
-      renderUniversalLayoutDropdown();
-    });
-  }
-
-  const selFont = menu.querySelector('#unav-sel-font');
-  if (selFont) {
-    selFont.addEventListener('change', () => {
-      state.fontFamily = selFont.value;
-      applyStyles();
-      saveState();
-    });
-  }
-
-  const selLineHeight = menu.querySelector('#unav-sel-lineheight');
-  if (selLineHeight) {
-    selLineHeight.addEventListener('change', () => {
-      state.lineHeight = selLineHeight.value;
-      applyStyles();
-      saveState();
-    });
-  }
-
-  const applyBtn = menu.querySelector('#unav-btn-apply-layout');
-  if (applyBtn) {
-    applyBtn.addEventListener('click', () => {
-      menu.style.display = 'none';
-    });
-  }
-}
-
 function syncUniversalNavbar() {
   const fileBadge = document.getElementById('univ-file-name');
   if (fileBadge) {
     const fileName = state.pdfFileName || 'KPI_Report_Q3_2026.pdf';
     fileBadge.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0; opacity:0.7;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="unav-file-name-text" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(fileName)}</span>`;
     fileBadge.title = `Tài liệu: ${fileName}`;
-  }
-
-  const layoutLabel = document.getElementById('univ-layout-mode-label');
-  if (layoutLabel) {
-    if (state.layoutMode === 'exact') layoutLabel.textContent = 'Dòng gốc';
-    else if (state.layoutMode === 'custom') layoutLabel.textContent = `${state.maxCharsPerLine} ký tự`;
-    else layoutLabel.textContent = 'Tự ngắt';
   }
 
   const pageInd = document.getElementById('univ-page-indicator');
@@ -8084,21 +7853,6 @@ function syncUniversalNavbar() {
 
   const fontVal = document.getElementById('univ-font-val');
   if (fontVal) fontVal.textContent = `${state.fontSize}pt`;
-
-  const autoscrollBtn = document.getElementById('univ-btn-autoscroll');
-  if (autoscrollBtn) {
-    const icon = autoscrollBtn.querySelector('.unav-autoscroll-icon');
-    const text = autoscrollBtn.querySelector('.unav-autoscroll-text');
-    if (state.isAutoScrolling) {
-      if (icon) icon.innerHTML = '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>';
-      if (text) text.textContent = 'Tạm dừng';
-      autoscrollBtn.classList.add('playing');
-    } else {
-      if (icon) icon.innerHTML = '<polygon points="6 3 20 12 6 21 6 3"/>';
-      if (text) text.textContent = 'Tự cuộn';
-      autoscrollBtn.classList.remove('playing');
-    }
-  }
 
   syncBookmarkButton();
 
@@ -8249,7 +8003,66 @@ function initWorkflowColumnResize() {
   });
 }
 
+function initReaderKeyboardLock() {
+  const tools = document.getElementById('univ-btn-tools') || document.getElementById('reading-settings');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.id = 'reader-keyboard-lock';
+  if (tools?.id === 'univ-btn-tools') button.className = 'unav-btn';
+  button.setAttribute('aria-keyshortcuts', 'F8');
+  button.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0"/><path d="M12 15v2"/></svg><span></span>`;
+  tools?.before(button);
+
+  const unlock = document.createElement('button');
+  unlock.type = 'button';
+  unlock.id = 'reader-keyboard-unlock';
+  unlock.hidden = true;
+  unlock.textContent = 'Mở khóa · F8';
+  unlock.title = 'Bàn phím đang khóa trong trang đọc. Bấm để mở khóa.';
+  unlock.setAttribute('aria-keyshortcuts', 'F8');
+  document.body.appendChild(unlock);
+
+  function syncLockButton(locked) {
+    button.setAttribute('aria-pressed', String(locked));
+    button.title = locked ? 'Mở khóa bàn phím (F8)' : 'Khóa bàn phím (F8)';
+    button.setAttribute('aria-label', button.title);
+    button.querySelector('span').textContent = locked ? 'Mở khóa' : 'Khóa phím';
+    button.querySelector('path').setAttribute('d', locked ? 'M7 10V7a5 5 0 0 1 10 0v3' : 'M7 10V7a5 5 0 0 1 10 0');
+  }
+  syncLockButton(false);
+  function setLocked(locked) {
+    if (locked && !hasLoadedDocument()) {
+      showPageFlipToast('Nạp truyện trước khi khóa bàn phím');
+      return;
+    }
+    unlock.hidden = !locked;
+    syncLockButton(locked);
+    showPageFlipToast(locked ? 'Đã khóa bàn phím · F8 để mở' : 'Đã mở khóa bàn phím');
+  }
+  // Keep the current input focused when unlocking with the mouse.
+  button.addEventListener('mousedown', event => event.preventDefault());
+  button.addEventListener('click', () => setLocked(unlock.hidden));
+  unlock.addEventListener('mousedown', event => event.preventDefault());
+  unlock.addEventListener('click', () => setLocked(false));
+
+  // Capture before theme shortcuts and editable fields receive the keystroke.
+  function handleKey(event) {
+    const toggle = event.key === 'F8' && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;
+    if (unlock.hidden && (!toggle || !hasLoadedDocument() || document.querySelector('#landing-portal:not(.hidden)'))) return;
+    if (event.key === 'Escape' || event.key === 'F2') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (toggle && event.type === 'keydown' && !event.repeat) setLocked(unlock.hidden);
+  }
+  window.addEventListener('keydown', handleKey, true);
+  window.addEventListener('keyup', handleKey, true);
+  window.addEventListener('beforeinput', event => {
+    if (!unlock.hidden) event.preventDefault();
+  }, true);
+}
+
 function initEventListeners() {
+  initReaderKeyboardLock();
   initReadingTheme();
   initWorkflowColumnResize();
   const workflowActions = {
@@ -8268,6 +8081,7 @@ function initEventListeners() {
   });
 
   document.addEventListener('keydown', (e) => {
+    if (e.defaultPrevented || document.querySelector('#reader-tools-modal.open')) return;
     if (e.key === 'Escape') {
       const pasteStoryModal = document.getElementById('paste-story-modal');
       if (pasteStoryModal && pasteStoryModal.classList.contains('show')) {
@@ -8392,9 +8206,6 @@ function initEventListeners() {
     } else if (e.key === 'PageUp') {
       e.preventDefault();
       changePage(-1);
-    } else if (e.key === ' ') {
-      e.preventDefault();
-      toggleAutoScroll();
     } else if (e.key === '[' || e.key === '{') {
       e.preventDefault();
       changeFontSize(-1);
@@ -8466,26 +8277,6 @@ function initEventListeners() {
             goToPage(page);
           }
         }
-      });
-    }
-  });
-
-  // Auto Scroll
-  themeControlIds('btn-autoscroll').forEach(id => {
-    const btn = document.getElementById(id);
-    if (btn) btn.addEventListener('click', toggleAutoScroll);
-  });
-  ['gs-select-speed', 'excel-select-speed'].forEach(id => {
-    const sel = document.getElementById(id);
-    if (sel) {
-      sel.addEventListener('change', (e) => {
-        state.autoScrollDelay = parseInt(e.target.value);
-        if (state.isAutoScrolling) {
-          stopAutoScroll();
-          startAutoScroll();
-        }
-        syncControls();
-        saveState();
       });
     }
   });
@@ -8766,10 +8557,6 @@ function syncControls() {
   const pptFontVal = document.getElementById('ppt-font-val');
   if (pptFontVal) pptFontVal.textContent = `${state.fontSize}pt`;
 
-  ['gs-select-speed', 'excel-select-speed'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.value = state.autoScrollDelay;
-  });
   ['gs-range-dim', 'excel-range-dim'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = state.textDimLevel;
@@ -9409,7 +9196,6 @@ function toggleBossKey() {
 
   if (isBossActive) {
     state.previousSheetId = document.querySelector('.sheet-content.active')?.id || 'view-sheet-story';
-    stopAutoScroll();
     switchSheet('view-sheet-financial');
   } else {
     switchSheet(state.previousSheetId || 'view-sheet-story');
@@ -12411,7 +12197,7 @@ function initContinuousScrollListeners() {
     if (e.ctrlKey) return;
 
     // Allow modal overlays to scroll normally
-    if (document.querySelector('.stealth-modal-overlay.show, .landing-portal-overlay.show, .stealth-img-viewer-overlay.show')) {
+    if (document.querySelector('.reader-tools-modal.open, .stealth-modal-overlay.show, .landing-portal-overlay.show, .stealth-img-viewer-overlay.show')) {
       return;
     }
 
@@ -12459,52 +12245,6 @@ function initContinuousScrollListeners() {
       if (e.deltaX) activeContainer.scrollLeft += e.deltaX * unit;
     }
   }, { passive: false });
-}
-
-// ==========================================================
-// AUTO-SCROLL (HANDS-FREE READING)
-// ==========================================================
-function toggleAutoScroll() {
-  if (state.isAutoScrolling) {
-    stopAutoScroll();
-  } else {
-    startAutoScroll();
-  }
-}
-
-function startAutoScroll() {
-  state.isAutoScrolling = true;
-
-  themeControlIds('btn-autoscroll').forEach(id => {
-    const btn = document.getElementById(id);
-    if (btn) {
-      btn.textContent = '⏸ Tạm dừng';
-      btn.classList.add('playing');
-    }
-  });
-
-  state.autoScrollInterval = setInterval(() => {
-    navigateRow(1);
-  }, state.autoScrollDelay);
-  syncUniversalNavbar();
-}
-
-function stopAutoScroll() {
-  state.isAutoScrolling = false;
-
-  themeControlIds('btn-autoscroll').forEach(id => {
-    const btn = document.getElementById(id);
-    if (btn) {
-      btn.textContent = '▶ Tự cuộn';
-      btn.classList.remove('playing');
-    }
-  });
-
-  if (state.autoScrollInterval) {
-    clearInterval(state.autoScrollInterval);
-    state.autoScrollInterval = null;
-  }
-  syncUniversalNavbar();
 }
 
 // ==========================================================

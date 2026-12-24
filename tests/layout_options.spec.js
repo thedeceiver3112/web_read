@@ -39,10 +39,10 @@ test.describe('Layout & Line Customizer Options', () => {
     }));
     expect(defaults).toEqual({ layoutMode: 'wrap', wrapText: true });
     await expect(page.locator('#gs-btn-wrap')).toHaveClass(/active-toggle/);
-    await expect(page.locator('#univ-layout-mode-label')).toHaveText('Tự ngắt');
+    await expect(page.locator('#univ-btn-layout-options')).toHaveCount(0);
   });
 
-  test('allows switching layout modes and toggling exact line layout from universal navbar', async ({ page }, testInfo) => {
+  test('allows switching between exact lines and wrap in Reader Tools', async ({ page }, testInfo) => {
     await page.goto('/googlesheets.html');
     await expect(page.locator('#universal-reader-navbar')).toBeVisible();
 
@@ -50,19 +50,12 @@ test.describe('Layout & Line Customizer Options', () => {
     await page.locator('#file-pdf-input').setInputFiles(makeRawLineTextFile());
     await expect(page.locator('#loading-spinner')).toBeHidden({ timeout: 15000 });
 
-    // 2. Open layout dropdown on universal navbar
-    const btnLayout = page.locator('#univ-btn-layout-options');
-    await expect(btnLayout).toBeVisible();
-    await btnLayout.click();
+    await page.locator('#univ-btn-tools').click();
+    await page.locator('#reader-tab-layout').click();
+    const menu = page.locator('#reader-tools-modal');
+    await expect(menu.locator('[data-tool-layout-mode="wrap"]')).toHaveClass(/active/);
 
-    const menu = page.locator('#univ-layout-dropdown-menu');
-    await expect(menu).toBeVisible();
-
-    // Take screenshot of open layout menu
-    await page.screenshot({ path: testInfo.outputPath('layout_dropdown_open.png') });
-
-    // 3. Switch to exact layout mode (Giữ nguyên dòng gốc)
-    const exactOpt = menu.locator('[data-layout-mode="exact"]');
+    const exactOpt = menu.locator('[data-tool-layout-mode="exact"]');
     await expect(exactOpt).toBeVisible();
     await exactOpt.click();
 
@@ -76,9 +69,7 @@ test.describe('Layout & Line Customizer Options', () => {
     expect(['nowrap', 'pre']).toContain(whiteSpace);
 
     // 4. Switch to wrap mode
-    await btnLayout.click();
-    await expect(menu).toBeVisible();
-    const wrapOpt = menu.locator('[data-layout-mode="wrap"]');
+    const wrapOpt = menu.locator('[data-tool-layout-mode="wrap"]');
     await wrapOpt.click();
 
     const layoutModeWrap = await page.evaluate(() => state.layoutMode);
@@ -87,16 +78,7 @@ test.describe('Layout & Line Customizer Options', () => {
     const whiteSpaceWrap = await firstCell.evaluate(el => window.getComputedStyle(el).whiteSpace);
     expect(whiteSpaceWrap).toBe('normal');
 
-    // 5. Open Reader Tools modal and test Bố cục tab
-    await page.locator('#univ-btn-tools').click();
-    const toolsModal = page.locator('#reader-tools-modal');
-    await expect(toolsModal).toHaveClass(/open/);
-
-    const layoutTab = toolsModal.locator('[data-reader-tab="layout"]');
-    await expect(layoutTab).toBeVisible();
-    await layoutTab.click();
-
-    await expect(toolsModal.locator('.reader-tools-preview-box')).toBeVisible();
+    await expect(menu.locator('.reader-tools-preview-box')).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath('reader_tools_layout_tab.png') });
 
     // 6. Verify section-break-row is never rendered in Google Sheets
@@ -126,8 +108,9 @@ test.describe('Layout & Line Customizer Options', () => {
     await expect(page.locator('#univ-file-name')).toContainText('Nhung Tu Nhan Cua Dia Ly.epub');
     await expect(page.locator('#story-tbody')).toContainText('NOI_DUNG_TRUYEN_DIA_LY');
 
-    await page.locator('#univ-btn-layout-options').click();
-    await page.locator('#univ-layout-dropdown-menu [data-chunk-mode="sentence"]').click();
+    await page.locator('#univ-btn-tools').click();
+    await page.locator('#reader-tab-layout').click();
+    await page.locator('[data-tool-chunk-mode="sentence"]').click();
 
     await expect(page.locator('#univ-file-name')).toContainText('Nhung Tu Nhan Cua Dia Ly.epub');
     await expect(page.locator('#story-tbody')).toContainText('NOI_DUNG_TRUYEN_DIA_LY');

@@ -108,6 +108,41 @@ test('nạp TXT, tìm kiếm và lưu nhiều dấu trang', async ({ page }) => 
   await expect(page.locator('[data-search-index]')).toHaveCount(1);
 });
 
+test('Ctrl+F giữ hộp tìm kiếm ở giữa và chỉ cuộn danh sách kết quả', async ({ page }) => {
+  await openReader(page);
+  await page.locator('#file-pdf-input').setInputFiles(makeTextFile());
+  await expect(page.locator('#univ-file-name')).toContainText('kiem-thu.txt');
+  const dialog = page.locator('.reader-tools-dialog');
+  const input = page.locator('#reader-search-input');
+  const content = page.locator('#reader-tools-content');
+  const reader = page.locator('#grid-scroll-container');
+  for (const [width, height] of [[1440, 900], [390, 800]]) {
+    await page.setViewportSize({ width, height });
+    await page.keyboard.press('Control+f');
+    await expect(input).toBeFocused();
+    const box = await dialog.boundingBox();
+    expect(Math.abs(box.x + box.width / 2 - width / 2)).toBeLessThan(1);
+    expect(Math.abs(box.y + box.height / 2 - height / 2)).toBeLessThan(1);
+    await input.fill('kiểm thử');
+    await input.press('Enter');
+    await page.locator('.reader-search-result').last().scrollIntoViewIfNeeded();
+    await content.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    const top = await reader.evaluate(el => el.scrollTop);
+    await content.hover();
+    await page.mouse.wheel(0, 700);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    expect(await reader.evaluate(el => el.scrollTop)).toBe(top);
+    expect(await dialog.boundingBox()).toEqual(box);
+    await page.keyboard.press('Control+f');
+    await expect(input).toHaveValue('kiểm thử');
+    await expect(input).toBeInViewport();
+    expect(await dialog.boundingBox()).toEqual(box);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#view-sheet-story')).toBeVisible();
+  }
+});
+
 test('EPUB tạo mục lục và điều hướng chương', async ({ page }) => {
   await openReader(page);
   await page.locator('#file-pdf-input').setInputFiles(await makeEpubFile());
