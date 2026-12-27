@@ -2747,7 +2747,8 @@ body.theme-excel .section-break-badge {
   content: '';
   position: absolute;
   inset: 0;
-  background: rgba(2, 8, 23, 0.64);
+  background: rgba(32, 24, 27, 0.52);
+  backdrop-filter: blur(3px);
 }
 
 .donate-welcome-popup.show {
@@ -2758,16 +2759,19 @@ body.theme-excel .section-break-badge {
 .donate-welcome-dialog {
   position: relative;
   z-index: 1;
-  width: min(980px, 94vw);
-  max-height: 92vh;
+  /* Keep the frame on the 3:2 artwork even in short landscape windows. */
+  width: min(920px, 92vw, calc(138vh - 90px));
+  width: min(920px, 92vw, calc(138dvh - 90px));
 }
 
 .donate-welcome-artwork {
   display: block;
   width: 100%;
   height: auto;
-  max-height: calc(92vh - 56px);
-  object-fit: contain;
+  border-radius: clamp(22px, 5vw, 64px) clamp(16px, 2.5vw, 30px);
+  outline: 1px solid rgba(177, 116, 45, 0.38);
+  outline-offset: clamp(-10px, -1vw, -5px);
+  box-shadow: 0 2px 4px #44200c1a, 0 20px 58px #28140840;
   user-select: none;
 }
 
@@ -2778,13 +2782,14 @@ body.theme-excel .section-break-badge {
   width: fit-content;
   max-width: 100%;
   box-sizing: border-box;
-  margin: 10px auto 0;
-  padding: 10px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 8px;
-  background: rgba(8, 20, 48, 0.92);
-  color: #fff;
-  font: 14px/1.4 Arial, sans-serif;
+  margin: 14px auto 0;
+  padding: 10px 17px;
+  border: 1px solid #e9cfaa;
+  border-radius: 999px;
+  background: #fff8eb;
+  color: #663823;
+  box-shadow: 0 4px 14px #28140820;
+  font: 500 13px/1.4 "Segoe UI", sans-serif;
   cursor: pointer;
   pointer-events: auto;
 }
@@ -2794,7 +2799,7 @@ body.theme-excel .section-break-badge {
   height: 18px;
   margin: 0;
   flex-shrink: 0;
-  accent-color: #0ea5e9;
+  accent-color: #a12b22;
 }
 
 .donate-welcome-dismiss-today:focus-within {
@@ -2805,28 +2810,29 @@ body.theme-excel .section-break-badge {
 .donate-welcome-close {
   position: absolute;
   z-index: 2;
-  top: -10px;
-  right: -10px;
+  top: 12px;
+  right: 12px;
   width: 42px;
   height: 42px;
   display: grid;
   place-items: center;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.72);
+  border: 1px solid #e5c6a2;
   border-radius: 50%;
-  background: rgba(8, 20, 48, 0.86);
-  color: #ffffff;
-  font: 400 30px/1 Arial, sans-serif;
+  background: #fff9ef;
+  color: #932c24;
+  font: 400 26px/1 Arial, sans-serif;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 3px 10px #61270e20;
   transition: transform 160ms ease, background-color 160ms ease;
 }
 
 .donate-welcome-close:hover,
 .donate-welcome-close:focus-visible {
-  background: #dc2626;
-  transform: scale(1.08);
+  background: #992e26;
+  color: #fff;
+  transform: scale(1.04);
   outline: 3px solid rgba(255, 255, 255, 0.72);
   outline-offset: 2px;
 }
@@ -2836,13 +2842,9 @@ body.theme-excel .section-break-badge {
     padding: 8px;
   }
 
-  .donate-welcome-dialog {
-    width: calc(100vw - 16px);
-  }
-
   .donate-welcome-close {
-    top: 0;
-    right: 0;
+    top: -8px;
+    right: -8px;
     width: 38px;
     height: 38px;
     font-size: 27px;
@@ -24317,4 +24319,613 @@ body.theme-zalo .zalo-info-sidebar {
     padding: 20px 14px;
   }
   .affiliate-slot-rail .affiliate-banner-cta { margin-top: auto; }
+}
+
+/* =====================================================================
+   TẾT 2027 NHẸ NHÀNG — ĐÀO PHỚT NHẸ (STEALTH OFFICE PORTAL)
+   Scoped strictly to #landing-portal.tet-2027-portal so reader themes stay intact.
+   ===================================================================== */
+#landing-portal.tet-2027-portal {
+  --portal-bg: #f8f7f5;
+  --portal-card-bg: #ffffff;
+  --portal-border: #e7e2dd;
+  --portal-border-hover: #d5c7c2;
+  --portal-text-primary: #1f2937;
+  --portal-text-secondary: #5b6472;
+  --portal-primary: #8f3d3b;
+  --portal-primary-hover: #7a312f;
+  --portal-primary-light: #fdf8f7;
+  --portal-skyblue: #a45451;
+  --portal-skyblue-light: #f7ecea;
+  --portal-blue-royal: #7a312f;
+  --portal-green: #2f6b56;
+  --portal-green-light: #eff6f3;
+  background-color: #f8f7f5;
+  color: #1f2937;
+}
+
+/* Whisper-soft drifting peach petals (9 faint slow petals, pointer-events: none) */
+.tet-2027-portal .tet-petals-layer {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.tet-2027-portal .tet-petal {
+  position: absolute;
+  top: -18px;
+  width: 8px;
+  height: 5px;
+  border-radius: 60% 40% 60% 40%;
+  background: #eab8bc;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: tet-petal-drift 18s linear infinite;
+}
+
+.tet-2027-portal .tet-petal.tp1 { left: 6%;  width: 7px; height: 4.5px; animation-duration: 17s; animation-delay: -2s; }
+.tet-2027-portal .tet-petal.tp2 { left: 16%; width: 9px; height: 5.5px; animation-duration: 21s; animation-delay: -9s; }
+.tet-2027-portal .tet-petal.tp3 { left: 28%; width: 6px; height: 4px;   animation-duration: 19s; animation-delay: -5s; }
+.tet-2027-portal .tet-petal.tp4 { left: 41%; width: 8px; height: 5px;   animation-duration: 22s; animation-delay: -13s; }
+.tet-2027-portal .tet-petal.tp5 { left: 53%; width: 7px; height: 4.5px; animation-duration: 18s; animation-delay: -7s; }
+.tet-2027-portal .tet-petal.tp6 { left: 65%; width: 9px; height: 5.5px; animation-duration: 20s; animation-delay: -15s; }
+.tet-2027-portal .tet-petal.tp7 { left: 76%; width: 6px; height: 4px;   animation-duration: 16s; animation-delay: -3s; }
+.tet-2027-portal .tet-petal.tp8 { left: 86%; width: 8px; height: 5px;   animation-duration: 23s; animation-delay: -11s; }
+.tet-2027-portal .tet-petal.tp9 { left: 94%; width: 7px; height: 4.5px; animation-duration: 19s; animation-delay: -6s; }
+
+@keyframes tet-petal-drift {
+  0%   { transform: translate3d(0, -14px, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.4; }
+  35%  { transform: translate3d(18px, 34vh, 0) rotate(70deg); opacity: 0.36; }
+  70%  { transform: translate3d(-12px, 68vh, 0) rotate(145deg); opacity: 0.32; }
+  92%  { opacity: 0.25; }
+  100% { transform: translate3d(14px, 104vh, 0) rotate(220deg); opacity: 0; }
+}
+
+/* Keep interactive layers cleanly stacked */
+.tet-2027-portal > .portal-container,
+.tet-2027-portal > .portal-footer {
+  position: relative;
+  z-index: 2;
+}
+
+/* Top Navbar — Đào Phớt Nhẹ */
+.tet-2027-portal .duo-top-navbar.tet-spring-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: linear-gradient(120deg, #fdf6f4 0%, #fcfaf8 48%, #f8f6f4 100%);
+  border-bottom: 1px solid #e8dad5;
+  box-shadow: 0 1px 3px rgba(31, 41, 55, 0.04);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+
+.tet-2027-portal .tet-header-backdrop {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.tet-2027-portal .tet-header-branch {
+  position: absolute;
+  top: 0;
+  left: 44%;
+  transform: translateX(-50%);
+  width: 224px;
+  height: 76px;
+  opacity: 0.5;
+  display: block;
+}
+
+.tet-2027-portal .tet-spring-header .duo-mascot-brand,
+.tet-2027-portal .tet-spring-header .duo-top-actions {
+  position: relative;
+  z-index: 2;
+}
+
+.tet-2027-portal .tet-spring-header .portal-brand-icon {
+  position: relative;
+  overflow: visible;
+  background: #f7ecea;
+  border: 1px solid #e3c8c5;
+  color: #8f3d3b;
+  box-shadow: 0 1px 2px rgba(143, 61, 59, 0.08);
+}
+
+.tet-2027-portal .tet-brand-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 13px;
+  height: 13px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #e3c8c5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(31, 41, 55, 0.08);
+}
+
+.tet-2027-portal .tet-brand-dot::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #b5844a;
+}
+
+.tet-2027-portal .tet-spring-header .duo-brand-titles h1 {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #1f2937;
+}
+
+.tet-2027-portal .tet-year-pill {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f4ebe9;
+  color: #7c3836;
+  border: 1px solid #e3cecb;
+}
+
+.tet-2027-portal .tet-spring-header .portal-reload-tip {
+  background: #ffffff;
+  border-color: #e7e2dd;
+  color: #5b6472;
+}
+
+.tet-2027-portal .tet-spring-header .portal-reload-tip kbd {
+  background: #f6f4f1;
+  border-color: #ddd6cf;
+  color: #1f2937;
+}
+
+.tet-2027-portal .tet-spring-header .duo-top-actions .duo-btn-auth,
+.tet-2027-portal .tet-spring-header .duo-report-group,
+.tet-2027-portal .tet-spring-header .duo-top-actions .duo-btn-sheet-nav {
+  background: #ffffff;
+  border-color: #e2dad6;
+  color: #334155;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.tet-2027-portal .tet-spring-header .duo-top-actions .duo-btn-auth:hover,
+.tet-2027-portal .tet-spring-header .duo-report-group:hover,
+.tet-2027-portal .tet-spring-header .duo-top-actions .duo-btn-sheet-nav:hover {
+  background: #f9f5f3;
+  border-color: #d5c7c2;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.tet-2027-portal .tet-spring-header .duo-report-group .duo-btn-feedback-nav {
+  background: transparent;
+  color: #334155;
+}
+
+.tet-2027-portal .tet-spring-header .duo-report-group .duo-btn-feedback-nav:hover {
+  background: #f9f5f3;
+}
+
+.tet-2027-portal .tet-spring-header .duo-btn-zalo-nav {
+  background: #f7ecea;
+  color: #8f3d3b;
+  border-left-color: #e2dad6 !important;
+}
+
+.tet-2027-portal .tet-spring-header .duo-btn-zalo-nav:hover {
+  background: #f0e0dd;
+}
+
+.tet-2027-portal .tet-spring-header .duo-zalo-badge {
+  background: #8f3d3b;
+  color: #ffffff;
+}
+
+.tet-2027-portal .tet-spring-header .duo-btn-close {
+  background: #8f3d3b;
+  border-color: #8f3d3b;
+  color: #ffffff;
+}
+
+.tet-2027-portal .tet-spring-header .duo-btn-close:hover {
+  background: #7a312f;
+  border-color: #7a312f;
+}
+
+/* Subtle Matte Announcement Bar */
+.tet-2027-portal .portal-announcement-card.tet-announcement-card {
+  background: #ffffff;
+  border: 1px solid #e7e2dd;
+  border-radius: 12px;
+  padding: 8px 14px 8px 10px;
+  gap: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.tet-2027-portal .portal-announcement-card.tet-announcement-card:hover {
+  border-color: #d5c7c2;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+}
+
+.tet-2027-portal .tet-update-badge {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  background: #f7ecea;
+  color: #8f3d3b;
+  border: 1px solid #e3c8c5;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.25px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.tet-2027-portal .tet-update-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #b5844a;
+  flex-shrink: 0;
+}
+
+.tet-2027-portal .tet-marquee-flower {
+  display: block;
+  flex-shrink: 0;
+}
+
+.tet-2027-portal .portal-announcement-track {
+  animation-duration: 30s;
+}
+
+.tet-2027-portal .portal-announcement-item {
+  font-size: 13px;
+  color: #1f2937;
+}
+
+.tet-2027-portal .portal-announcement-text strong {
+  font-weight: 500;
+  color: #1f2937;
+}
+
+.tet-2027-portal .announcement-thanks {
+  background: #f4ebe9;
+  color: #7c3836;
+  border: 1px solid #e3cecb;
+  font-weight: 600;
+  font-size: 11.5px;
+}
+
+/* Cards, Theme Tiles & Left Guide */
+.tet-2027-portal .duo-card {
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.tet-2027-portal .portal-card-header-icon {
+  background: #f7ecea;
+  color: #8f3d3b;
+  box-shadow: none;
+}
+
+.tet-2027-portal .duo-mission-item {
+  background: #ffffff;
+  border: 1px solid #e7e2dd;
+}
+
+.tet-2027-portal .duo-mission-item:hover {
+  background: #faf8f6;
+  border-color: #d5c7c2;
+}
+
+.tet-2027-portal .duo-mission-item.selected {
+  background: #fdf8f7;
+  border-color: #b67673;
+  box-shadow: inset 0 0 0 1px #b67673;
+}
+
+.tet-2027-portal .duo-mission-item.selected .duo-mission-check {
+  background: #8f3d3b;
+  color: #ffffff;
+  border-color: #8f3d3b;
+}
+
+.tet-2027-portal .guide-step-num {
+  background: #f7ecea;
+  color: #8f3d3b;
+  border: 1px solid #e3c8c5;
+}
+
+.tet-2027-portal .guide-step-text code {
+  background: #f6f4f1;
+  color: #334155;
+  border: 1px solid #e7e2dd;
+}
+
+.tet-2027-portal .guide-shortcut-keys kbd {
+  background: #f6f4f1;
+  border-color: #ddd6cf;
+  border-bottom-color: #c8beb4;
+  color: #1f2937;
+}
+
+.tet-2027-portal .guide-tip-card {
+  background: #faf6f0;
+  border: 1px solid #e5dccb;
+  color: #5a4d3b;
+}
+
+.tet-2027-portal .guide-tip-icon {
+  color: #b5844a;
+}
+
+/* Quiet Spring Action Zone (Upload + Online + Enter CTA) */
+.tet-2027-portal .tet-portal-zone {
+  position: relative;
+  border-radius: 12px;
+  padding: 20px 14px 14px 14px;
+  background: linear-gradient(180deg, #fcf9f8 0%, #ffffff 70%);
+  border: 1px solid #e6dbd7;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tet-2027-portal .tet-zone-twig {
+  position: absolute;
+  top: -3px;
+  right: -2px;
+  width: 108px;
+  height: 68px;
+  opacity: 0.56;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tet-2027-portal .tet-portal-zone .duo-upload-quest,
+.tet-2027-portal .tet-portal-zone .online-story-picker,
+.tet-2027-portal .tet-portal-zone #btn-portal-enter {
+  position: relative;
+  z-index: 2;
+}
+
+.tet-2027-portal .tet-portal-zone .duo-upload-quest {
+  background: #ffffff;
+  border: 1px solid #e7e2dd;
+  border-radius: 10px;
+  margin-bottom: 0;
+}
+
+.tet-2027-portal .tet-portal-zone .duo-upload-quest.has-doc {
+  background: #ffffff;
+  border: 1px solid #d5c7c2;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+
+.tet-2027-portal .duo-upload-badge-tag {
+  background: #f7ecea;
+  color: #8f3d3b;
+  border: 1px solid #e3c8c5;
+}
+
+.tet-2027-portal .duo-upload-quest.has-doc .duo-upload-badge-tag {
+  background: transparent;
+  color: #8f3d3b;
+  border: 0;
+}
+
+.tet-2027-portal .duo-upload-quest.has-doc .duo-upload-badge-tag .badge-icon {
+  color: #2f6b56;
+}
+
+.tet-2027-portal .duo-upload-status-pill {
+  background: #f7ecea;
+  color: #8f3d3b;
+  border: 1px solid #e3c8c5;
+}
+
+.tet-2027-portal .duo-upload-quest.has-doc .duo-upload-status-pill {
+  background: #eff6f3;
+  color: #2f6b56;
+  border-color: #c8dfd6;
+}
+
+.tet-2027-portal .portal-file-change-btn,
+.tet-2027-portal .portal-file-paste-btn {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #e2dad6;
+  box-shadow: none;
+}
+
+.tet-2027-portal .portal-file-change-btn:hover,
+.tet-2027-portal .portal-file-paste-btn:hover,
+.tet-2027-portal .duo-upload-quest.has-doc .portal-file-change-btn:hover {
+  background: #f9f5f3;
+  border-color: #d5c7c2;
+  color: #1f2937;
+}
+
+.tet-2027-portal .portal-books-list {
+  border: 1px solid #e7e2dd;
+  border-radius: 8px;
+}
+
+.tet-2027-portal .portal-book-item.selected {
+  background: #fdf8f7;
+  border-bottom-color: #e6dbd7;
+  box-shadow: none !important;
+}
+
+.tet-2027-portal .portal-book-pill.active::before {
+  background: #8f3d3b;
+  box-shadow: 0 0 0 2px rgba(143, 61, 59, 0.18);
+}
+
+.tet-2027-portal .tet-portal-zone .online-story-picker {
+  background: #ffffff;
+  border: 1px solid #e7e2dd;
+  border-radius: 10px;
+  margin-bottom: 0;
+}
+
+.tet-2027-portal .tet-portal-zone .online-story-picker:hover {
+  border-color: #d5c7c2;
+}
+
+.tet-2027-portal .online-story-icon-box {
+  background: #faf8f6;
+  color: #8f3d3b;
+  border: 1px solid #e7e2dd;
+}
+
+.tet-2027-portal .online-story-picker:hover .online-story-icon-box {
+  background: #f7ecea;
+}
+
+.tet-2027-portal .online-story-kicker {
+  background: #f4ebe9;
+  color: #7c3836;
+  border: 1px solid #e3cecb;
+}
+
+.tet-2027-portal .online-story-toggle {
+  background: #ffffff;
+  color: #334155;
+  border: 1px solid #e2dad6;
+}
+
+.tet-2027-portal .online-story-toggle:hover {
+  background: #f9f5f3;
+  border-color: #d5c7c2;
+}
+
+.tet-2027-portal #btn-portal-enter.disabled-need-file {
+  background: #faf8f6;
+  color: #5b6472;
+  border: 1px dashed #d5c7c2;
+  box-shadow: none;
+  min-height: 46px;
+}
+
+.tet-2027-portal #btn-portal-enter.ready {
+  background: #8f3d3b;
+  border: 1px solid #8f3d3b;
+  color: #ffffff;
+  min-height: 46px;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  text-shadow: none;
+  transition: background 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.tet-2027-portal #btn-portal-enter.ready:hover {
+  background: #7a312f;
+  border-color: #7a312f;
+  transform: translateY(-0.5px);
+  box-shadow: 0 4px 10px rgba(143, 61, 59, 0.18);
+}
+
+/* Right Column: Author & Donate */
+.tet-2027-portal .duo-author-card {
+  background: #faf8f6;
+  border: 1px solid #e7e2dd;
+}
+
+.tet-2027-portal .duo-support-card {
+  background: #ffffff;
+  border: 1px solid #e7e2dd;
+}
+
+.tet-2027-portal .duo-btn-orange,
+.tet-2027-portal .duo-btn-copy-stk {
+  background: #f7ecea;
+  color: #8f3d3b;
+  border: 1px solid #e3c8c5;
+  box-shadow: none;
+}
+
+.tet-2027-portal .duo-btn-orange:hover,
+.tet-2027-portal .duo-btn-copy-stk:hover {
+  background: #f0e0dd;
+  border-color: #d5b4b0;
+  filter: none;
+  box-shadow: none;
+}
+
+.tet-2027-portal .duo-btn-orange.copied,
+.tet-2027-portal .duo-btn-copy-stk.copied {
+  background: #8f3d3b;
+  border-color: #8f3d3b;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* Footer */
+.tet-2027-portal .portal-footer {
+  background: #ffffff;
+  border-top: 1px solid #e7e2dd;
+  color: #5b6472;
+}
+
+.tet-2027-portal .portal-footer-icon {
+  background: #f7ecea;
+  color: #8f3d3b;
+}
+
+/* Mobile refinements */
+@media (max-width: 768px) {
+  .tet-2027-portal .tet-header-branch {
+    left: auto;
+    right: -14px;
+    transform: none;
+    opacity: 0.24;
+    width: 170px;
+    height: 60px;
+  }
+  .tet-2027-portal .portal-announcement-card.tet-announcement-card {
+    padding: 8px 10px;
+    gap: 8px;
+  }
+  .tet-2027-portal .tet-update-badge {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+  .tet-2027-portal .tet-portal-zone {
+    padding: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tet-2027-portal .tet-petal {
+    animation: none;
+    opacity: 0.22;
+  }
+  .tet-2027-portal .tet-petal.tp1 { top: 14%; }
+  .tet-2027-portal .tet-petal.tp2 { top: 26%; }
+  .tet-2027-portal .tet-petal.tp3 { top: 42%; }
+  .tet-2027-portal .tet-petal.tp4 { top: 58%; }
+  .tet-2027-portal .tet-petal.tp5 { top: 72%; }
+  .tet-2027-portal .tet-petal.tp6 { top: 86%; }
+  .tet-2027-portal .tet-petal.tp7,
+  .tet-2027-portal .tet-petal.tp8,
+  .tet-2027-portal .tet-petal.tp9 { display: none; }
 }
