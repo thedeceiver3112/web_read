@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Cache-Control"
+      content="no-cache, no-store, must-revalidate"
+    />
+    <meta http-equiv="Pragma" content="no-cache" />
+    <meta http-equiv="Expires" content="0" />
+    <meta
+      name="description"
+      content="Danh sách câu hỏi và phản hồi trực tiếp từ Google Sheet báo lỗi của The Deceiver."
+    />
+    <meta name="robots" content="noindex,follow" />
+    <title>Phản hồi &amp; Giải đáp | The Deceiver</title>
+    <script
+      src="version-check.js?v=20261227-gdrive-sync-1"
+      data-app-version="20261227-gdrive-sync-1"
+    ></script>
+    <link rel="stylesheet" href="css/feedback.css?v=20261227-gdrive-sync-1" />
+  </head>
+  <body>
+    <header class="fb-topbar">
+      <div class="fb-topbar-inner">
+        <a class="fb-brand" href="index.html?portal=1" aria-label="Về trang chủ The Deceiver">
+          <span class="fb-brand-icon" aria-hidden="true">
+            <svg
+              width="19"
+              height="19"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+            </svg>
+          </span>
+          <span>The Deceiver</span>
+        </a>
+        <nav class="fb-nav" aria-label="Điều hướng">
+          <a href="index.html?portal=1">Trang chủ</a>
+          <a href="feedback.html" aria-current="page">Phản hồi</a>
+          <a
+            href="https://forms.gle/YxPd6zRZEeyQ3z3e8"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Gửi báo lỗi ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="fb-main">
+      <section class="fb-hero">
+        <div>
+          <h1>Phản hồi &amp; Giải đáp</h1>
+          <p>Dữ liệu đồng bộ trực tiếp từ bảng ghi nhận góp ý &amp; báo lỗi.</p>
+        </div>
+        <span class="fb-count" id="fb-count" aria-live="polite">Đang tải...</span>
+      </section>
+
+      <section class="fb-toolbar" aria-label="Tìm kiếm và sắp xếp">
+        <div class="fb-search-wrap">
+          <svg
+            class="fb-search-icon"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+          <input
+            id="fb-search"
+            class="fb-search"
+            type="search"
+            placeholder="Tìm trong câu hỏi hoặc câu trả lời..."
+            autocomplete="off"
+          />
+        </div>
+        <button type="button" class="fb-btn" id="fb-sort-btn">
+          Mới nhất trước
+        </button>
+        <button type="button" class="fb-btn" id="fb-refresh-btn">
+          Làm mới
+        </button>
+      </section>
+
+      <section class="fb-card" aria-label="Bảng câu hỏi và câu trả lời">
+        <div class="fb-state" id="fb-loading">
+          <div class="fb-spinner" aria-hidden="true"></div>
+          <span>Đang tải dữ liệu từ Google Sheet...</span>
+        </div>
+
+        <table class="fb-table" id="fb-table" hidden>
+          <thead>
+            <tr>
+              <th class="fb-col-time" scope="col">Thời gian</th>
+              <th class="fb-col-status" scope="col">Trạng thái</th>
+              <th class="fb-col-question" scope="col">Câu hỏi</th>
+              <th class="fb-col-answer" scope="col">Câu trả lời</th>
+            </tr>
+          </thead>
+          <tbody id="fb-tbody"></tbody>
+        </table>
+
+        <div class="fb-state" id="fb-empty" hidden>
+          <span>Không tìm thấy mục nào phù hợp.</span>
+        </div>
+
+        <div class="fb-state" id="fb-error" hidden>
+          <span>Không tải được dữ liệu từ Google Sheet. Vui lòng thử lại hoặc mở bảng gốc.</span>
+          <a
+            id="fb-sheet-fallback"
+            class="fb-btn"
+            href="https://docs.google.com/spreadsheets/d/126sjvPWcDbwGrtrObHFdcCZ1KzQ7cfeaTozgfyESHOA/edit?gid=1898748271#gid=1898748271"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Mở Google Sheet gốc ↗</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="fb-footer">
+      <span>Dữ liệu chỉ hiển thị chế độ đọc.</span>
+      <span id="fb-updated-at"></span>
+    </footer>
+
+    <script>
+      (function () {
+        const SHEET_CSV_URL =
+          'https://docs.google.com/spreadsheets/d/126sjvPWcDbwGrtrObHFdcCZ1KzQ7cfeaTozgfyESHOA/export?format=csv&gid=1898748271';
+        const CACHE_KEY = 'td_feedback_qa_cache_v2';
+        const CACHE_TTL_MS = 2 * 60 * 1000;
+
+        const state = {
+          items: [],
+          query: '',
+          sortDesc: true
+        };
+
+        const els = {
+          count: document.getElementById('fb-count'),
+          search: document.getElementById('fb-search'),
+          sortBtn: document.getElementById('fb-sort-btn'),
+          refreshBtn: document.getElementById('fb-refresh-btn'),
+          loading: document.getElementById('fb-loading'),
+          table: document.getElementById('fb-table'),
+          tbody: document.getElementById('fb-tbody'),
+          empty: document.getElementById('fb-empty'),
+          error: document.getElementById('fb-error'),
+          updatedAt: document.getElementById('fb-updated-at')
+        };
+
+        // RFC 4180 CSV parser (handles quoted commas, escaped quotes, and multiline cells)
+        function parseCsv(text) {
+          const rows = [];
+          let row = [];
+          let field = '';
+          let inQuotes = false;
+          const src = String(text || '').replace(/^\uFEFF/, '');
+
+          for (let i = 0; i < src.length; i++) {
+            const ch = src[i];
+            if (inQuotes) {
+              if (ch === '"') {
+                if (src[i + 1] === '"') {
+                  field += '"';
+                  i++;
+                } else {
+                  inQuotes = false;
+                }
+              } else {
+                field += ch;
+              }
+            } else if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(field);
+              field = '';
+            } else if (ch === '\r') {
+              if (src[i + 1] === '\n') i++;
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else if (ch === '\n') {
+              row.push(field);
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+
+          if (field.length > 0 || row.length > 0) {
+            row.push(field);
+            rows.push(row);
+          }
+          return rows;
+        }
+
+        function normalizeText(value) {
+          return String(value || '')
+            .toLowerCase()
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .replace(/đ/g, 'd')
+            .replace(/\s+/g, ' ')
+            .trim();
+        }
+
+        function parseTimestamp(raw) {
+          const match = String(raw || '')
+            .trim()
+            .match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?/);
+          if (!match) return 0;
+          const day = Number(match[1]);
+          const month = Number(match[2]) - 1;
+          const year = Number(match[3]);
+          const hour = Number(match[4] || 0);
+          const minute = Number(match[5] || 0);
+          const second = Number(match[6] || 0);
+          return new Date(year, month, day, hour, minute, second).getTime();
+        }
+
+        function formatDisplayTime(raw) {
+          const clean = String(raw || '').trim();
+          const match = clean.match(/^(\d{1,2}\/\d{1,2}\/\d{4})\s+(\d{1,2}:\d{2})(?::\d{2})?/);
+          if (match) return `${match[1]} ${match[2]}`;
+          return clean || '—';
+        }
+
+        function extractRows(csvText) {
+          const rows = parseCsv(csvText);
+          if (!rows.length) return [];
+
+          let headerIdx = rows.findIndex((r) =>
+            r.some((cell) => normalizeText(cell).includes('dau thoi gian'))
+          );
+          if (headerIdx === -1) headerIdx = rows.length > 1 ? 1 : 0;
+
+          const header = rows[headerIdx].map(normalizeText);
+          const findCol = (keywords, fallback) => {
+            const idx = header.findIndex((h) => keywords.some((kw) => h.includes(kw)));
+            return idx >= 0 ? idx : fallback;
+          };
+
+          const colTime = findCol(['dau thoi gian', 'thoi gian'], 0);
+          const colQuestion = findCol(['bao loi', 'cau hoi', 'tinh nang'], 1);
+          const colStatus = findCol(['trang thai'], 3);
+          const colAnswer = findCol(['noi dung phan hoi', 'cau tra loi'], 6);
+          const colAnswerAlt = findCol(['phan hoi cua admin'], 4);
+
+          const items = [];
+          for (let i = headerIdx + 1; i < rows.length; i++) {
+            const r = rows[i];
+            const question = String(r[colQuestion] || '').trim();
+            if (!question) continue;
+
+            const rawTime = String(r[colTime] || '').trim();
+            const status = String(r[colStatus] || '').trim();
+            let answer = String(r[colAnswer] || '').trim();
+            if (!answer) {
+              const alt = String(r[colAnswerAlt] || '').trim();
+              answer = alt.replace(/^update\s+\d{1,2}\/\d{1,2}\/\d{4}\s*:\s*/i, '').trim();
+            }
+
+            items.push({
+              index: i,
+              time: formatDisplayTime(rawTime),
+              ts: parseTimestamp(rawTime),
+              status,
+              question,
+              answer,
+              searchKey: normalizeText(`${question} ${answer} ${status} ${rawTime}`)
+            });
+          }
+
+          return items;
+        }
+
+        function getStatusTone(status) {
+          const norm = normalizeText(status);
+          if (norm.includes('da xu ly') || norm.includes('da xong') || norm.includes('hoan thanh')) return 'done';
+          if (norm.includes('dang xu ly')) return 'progress';
+          if (norm.includes('cho xu ly') || norm.includes('cho')) return 'pending';
+          return 'unknown';
+        }
+
+        function render() {
+          const q = normalizeText(state.query);
+          const filtered = q
+            ? state.items.filter((item) => item.searchKey.includes(q))
+            : state.items.slice();
+
+          filtered.sort((a, b) => {
+            const delta = a.ts - b.ts;
+            if (delta !== 0) return state.sortDesc ? -delta : delta;
+            return state.sortDesc ? b.index - a.index : a.index - b.index;
+          });
+
+          els.count.textContent = q
+            ? `${filtered.length} / ${state.items.length} mục`
+            : `${state.items.length} mục`;
+          els.sortBtn.textContent = state.sortDesc ? 'Mới nhất trước' : 'Cũ nhất trước';
+
+          els.loading.hidden = true;
+          els.error.hidden = true;
+
+          if (!filtered.length) {
+            els.table.hidden = true;
+            els.empty.hidden = false;
+            return;
+          }
+
+          const frag = document.createDocumentFragment();
+          for (const item of filtered) {
+            const tr = document.createElement('tr');
+
+            const tdTime = document.createElement('td');
+            tdTime.className = 'fb-cell-time';
+            tdTime.textContent = item.time;
+
+            const tdStatus = document.createElement('td');
+            tdStatus.className = 'fb-cell-status';
+            const badge = document.createElement('span');
+            badge.className = `fb-status-badge is-${getStatusTone(item.status)}`;
+            badge.textContent = item.status || 'Chưa cập nhật';
+            tdStatus.appendChild(badge);
+
+            const tdQ = document.createElement('td');
+            tdQ.className = 'fb-cell-question';
+            tdQ.textContent = item.question;
+
+            const tdA = document.createElement('td');
+            tdA.className = 'fb-cell-answer';
+            if (item.answer) {
+              tdA.textContent = item.answer;
+            } else {
+              const span = document.createElement('span');
+              span.className = 'fb-answer-empty';
+              span.textContent = 'Chưa có phản hồi';
+              tdA.appendChild(span);
+            }
+
+            tr.appendChild(tdTime);
+            tr.appendChild(tdStatus);
+            tr.appendChild(tdQ);
+            tr.appendChild(tdA);
+            frag.appendChild(tr);
+          }
+
+          els.tbody.textContent = '';
+          els.tbody.appendChild(frag);
+          els.empty.hidden = true;
+          els.table.hidden = false;
+        }
+
+        function setUpdatedLabel(epochMs) {
+          const d = new Date(epochMs);
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          els.updatedAt.textContent = `Cập nhật lúc ${hh}:${mm}`;
+        }
+
+        async function loadData(forceFresh) {
+          if (!forceFresh) {
+            try {
+              const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null');
+              if (cached && Array.isArray(cached.items) && Date.now() - cached.savedAt < CACHE_TTL_MS) {
+                state.items = cached.items;
+                setUpdatedLabel(cached.savedAt);
+                render();
+                return;
+              }
+            } catch (e) {}
+          }
+
+          els.refreshBtn.disabled = true;
+          if (!state.items.length) {
+            els.loading.hidden = false;
+            els.table.hidden = true;
+            els.empty.hidden = true;
+            els.error.hidden = true;
+          }
+
+          try {
+            const resp = await fetch(SHEET_CSV_URL, { cache: 'no-store' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const text = await resp.text();
+            const items = extractRows(text);
+            const now = Date.now();
+            state.items = items;
+            try {
+              sessionStorage.setItem(CACHE_KEY, JSON.stringify({ savedAt: now, items }));
+            } catch (e) {}
+            setUpdatedLabel(now);
+            render();
+          } catch (err) {
+            if (!state.items.length) {
+              els.loading.hidden = true;
+              els.table.hidden = true;
+              els.empty.hidden = true;
+              els.error.hidden = false;
+              els.count.textContent = 'Lỗi tải dữ liệu';
+            }
+          } finally {
+            els.refreshBtn.disabled = false;
+          }
+        }
+
+        els.search.addEventListener('input', (e) => {
+          state.query = e.target.value;
+          render();
+        });
+
+        els.sortBtn.addEventListener('click', () => {
+          state.sortDesc = !state.sortDesc;
+          render();
+        });
+
+        els.refreshBtn.addEventListener('click', () => {
+          loadData(true);
+        });
+
+        loadData(false);
+      })();
+    </script>
+  </body>
+</html>

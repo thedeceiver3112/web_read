@@ -922,6 +922,7 @@ async function performHybridLogout() {
     hybridSyncState.user = null;
     renderHybridAuthButton();
   }
+  window.GoogleDriveSync?.clearSession?.();
 }
 
 // Global click and keydown handlers to dismiss dropdown
@@ -951,6 +952,7 @@ async function initializeHybridSync() {
     hybridSyncState.authenticated = Boolean(data.authenticated);
     hybridSyncState.csrfToken = data.csrfToken || '';
     hybridSyncState.user = data.user || null;
+    window.GoogleDriveSync?.setClientId?.(data.googleClientId || '');
     renderHybridAuthButton();
     if (hybridSyncState.authenticated) postAnalyticsEvent('identify');
     if (hybridSyncState.authenticated && getCurrentDocumentId()) await pullHybridDocument();
@@ -1681,15 +1683,67 @@ function getProgressSheetUrl() {
   return CONFIG_PROGRESS_SHEET_URL;
 }
 
+function countCsvQuestionRows(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+  const src = String(text || '').replace(/^\uFEFF/, '');
+
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (inQuotes) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field);
+      field = '';
+    } else if (ch === '\r') {
+      if (src[i + 1] === '\n') i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else if (ch === '\n') {
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+
+  let headerIdx = rows.findIndex(r => r.some(c => String(c || '').toLowerCase().includes('dấu thời gian')));
+  if (headerIdx === -1) headerIdx = rows.length > 1 ? 1 : 0;
+  let count = 0;
+  for (let i = headerIdx + 1; i < rows.length; i++) {
+    if (String((rows[i] && rows[i][1]) || '').trim()) count++;
+  }
+  return count;
+}
+
 function openProgressSheet() {
-  const url = getProgressSheetUrl();
-  window.open(url, '_blank', 'noopener,noreferrer');
+  window.open('feedback.html', '_blank', 'noopener,noreferrer');
   const badge = document.getElementById('nav-sheet-badge');
   if (badge) badge.style.display = 'none';
   if (window._latestSheetRowCount) {
     localStorage.setItem('stealth_last_seen_sheet_rows', String(window._latestSheetRowCount));
   }
-  showPageFlipToast('💡 Mẹo: Nhấp chuột phải vào ô trên Google Sheet → Chọn "Thêm nhận xét" (Ctrl+Alt+M) để chat trực tiếp với Admin!');
 }
 
 async function checkGoogleSheetUpdates() {
@@ -1698,8 +1752,7 @@ async function checkGoogleSheetUpdates() {
     const resp = await fetch(sheetCsvUrl, { cache: 'no-store' });
     if (!resp.ok) return;
     const text = await resp.text();
-    const rows = text.split('\n').filter(r => r.trim().length > 0);
-    const rowCount = rows.length;
+    const rowCount = countCsvQuestionRows(text);
     window._latestSheetRowCount = rowCount;
 
     const lastSeenStr = localStorage.getItem('stealth_last_seen_sheet_rows');
@@ -1714,7 +1767,7 @@ async function checkGoogleSheetUpdates() {
         badge.style.display = 'inline-flex';
         const sheetBtn = document.getElementById('btn-open-progress-nav');
         if (sheetBtn) {
-          sheetBtn.title = `Có ${diff} cập nhật / phản hồi mới từ Admin trên Google Sheet! Nhấp để xem và chat.`;
+          sheetBtn.title = `Có ${diff} câu hỏi / phản hồi mới! Nhấp để xem.`;
         }
       }
     }
@@ -5755,6 +5808,12 @@ function ensurePasteStoryModal() {
     try {
       const loadedName = await loadPastedStory(rawText, customTitle);
       if (loadedName) {
+        if (window.GoogleDriveSync?.isConnected?.() && window.GoogleDriveSync?.isAutoSyncEnabled?.()) {
+          const safeTitle = String(loadedName).replace(/[\\/:*?"<>|]+/g, '_').trim() || `Truyen_dan_${Date.now()}`;
+          const fileName = safeTitle.toLowerCase().endsWith('.txt') ? safeTitle : `${safeTitle}.txt`;
+          const textFile = new File([rawText], fileName, { type: 'text/plain;charset=utf-8' });
+          window.GoogleDriveSync.uploadFileIfEnabled(textFile, getCurrentDocumentId());
+        }
         if (titleInput) titleInput.value = '';
         if (textarea) textarea.value = '';
         updatePasteStoryStats();
@@ -9337,7 +9396,7 @@ function validateDocumentFile(file) {
   }
 }
 
-async function processDocumentFile(file) {
+async function processDocumentFile(file, options = {}) {
   lastFailedDocumentFile = file;
   try {
     validateDocumentFile(file);
@@ -9349,12 +9408,26 @@ async function processDocumentFile(file) {
   if (file.size > LARGE_FILE_WARNING_SIZE && !window.confirm(`File ${(file.size / 1048576).toFixed(1)} MB có thể cần nhiều RAM và thời gian xử lý. Tiếp tục mở?`)) return;
 
   const documentId = await createDocumentFingerprint(file);
+  if (!options?.skipDriveUpload && window.GoogleDriveSync?.uploadFileIfEnabled) {
+    window.GoogleDriveSync.uploadFileIfEnabled(file, documentId);
+  }
   const extension = getDocumentExtension(file);
   if (extension === 'pdf') return processPdfFile(file, documentId);
   if (extension === 'txt') return processTextFile(file, documentId);
   if (extension === 'html' || extension === 'htm') return processHtmlFile(file, documentId);
   return processEpubFile(file, documentId);
 }
+
+window.getActiveDocumentForDrive = function getActiveDocumentForDrive() {
+  if (!hasLoadedDocument()) return null;
+  const rawText = state.rawText || (Array.isArray(state.allChunks) ? state.allChunks.map(c => c.text).join('\n') : '');
+  return {
+    documentId: getCurrentDocumentId(),
+    documentName: state.pdfFileName || 'Truyen_da_nap',
+    fileType: state.documentFileType || 'txt',
+    rawText
+  };
+};
 
 async function isTextWorkerAvailable() {
   if (!window.Worker) return false;

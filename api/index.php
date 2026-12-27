@@ -1236,9 +1236,10 @@ try {
     }
     if ($path === '/api/auth/status' && $method === 'GET') {
         if (!configured($config)) json_response(200, ['enabled' => false, 'authenticated' => false]);
+        $clientId = (string)$config['google_client_id'];
         $session = current_session($config);
-        if (!$session) json_response(200, ['enabled' => true, 'authenticated' => false]);
-        json_response(200, ['enabled' => true, 'authenticated' => true, 'csrfToken' => $session['csrf_token'], 'user' => ['email' => $session['email'], 'displayName' => $session['display_name'], 'avatarUrl' => $session['avatar_url']]]);
+        if (!$session) json_response(200, ['enabled' => true, 'authenticated' => false, 'googleClientId' => $clientId]);
+        json_response(200, ['enabled' => true, 'authenticated' => true, 'googleClientId' => $clientId, 'csrfToken' => $session['csrf_token'], 'user' => ['email' => $session['email'], 'displayName' => $session['display_name'], 'avatarUrl' => $session['avatar_url']]]);
     }
     if (!configured($config)) json_response(503, ['error' => 'Google Sync chưa được cấu hình trên server']);
     if ($path === '/api/analytics/event' && $method === 'POST') {

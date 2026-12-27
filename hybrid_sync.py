@@ -430,8 +430,8 @@ def handle_api_request(method: str, raw_path: str, headers: dict[str, str], body
                 return _json_response(200, {"enabled": False, "authenticated": False})
             session = _session_user(config, headers)
             if not session:
-                return _json_response(200, {"enabled": True, "authenticated": False})
-            return _json_response(200, {"enabled": True, "authenticated": True, "csrfToken": session["csrf_token"], "user": {
+                return _json_response(200, {"enabled": True, "authenticated": False, "googleClientId": config["client_id"]})
+            return _json_response(200, {"enabled": True, "authenticated": True, "googleClientId": config["client_id"], "csrfToken": session["csrf_token"], "user": {
                 "email": session["email"], "displayName": session["display_name"], "avatarUrl": session["avatar_url"],
             }})
 
