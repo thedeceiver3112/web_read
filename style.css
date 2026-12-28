@@ -25352,6 +25352,361 @@ body.theme-zalo .zalo-info-sidebar {
   }
 }
 
+/* =====================================================================
+   MINIMAL STEALTH UNIVERSAL TOOLBAR (CHROME / IDE UTILITY STRIP)
+   Replaces noisy multicolored pill soup with a calm 32px monochrome bar
+   that adapts naturally to dark and light office themes.
+   ===================================================================== */
+:root {
+  --unav-height: 32px;
+}
+
+.universal-reader-navbar {
+  --unav-bg: #1f2126;
+  --unav-border: #30343c;
+  --unav-text: #b7bec8;
+  --unav-text-strong: #e5e9ef;
+  --unav-muted: #848d99;
+  --unav-hover: rgba(255, 255, 255, 0.08);
+  --unav-divider: rgba(255, 255, 255, 0.13);
+  --unav-input-bg: rgba(255, 255, 255, 0.05);
+  --unav-input-border: rgba(255, 255, 255, 0.14);
+  --unav-saved: #d6a449;
+  --unav-lock-bg: rgba(214, 164, 73, 0.16);
+  --unav-lock-border: rgba(214, 164, 73, 0.45);
+
+  height: var(--unav-height);
+  background: var(--unav-bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--unav-border);
+  box-shadow: none;
+  color: var(--unav-text);
+  font-size: 11.5px;
+  padding: 0 10px;
+  gap: 8px;
+}
+
+/* Light matte palette for light office themes so the strip blends cleanly */
+body.theme-googlesheets .universal-reader-navbar,
+body.theme-googledocs .universal-reader-navbar,
+body.theme-excel .universal-reader-navbar,
+body.theme-powerpoint .universal-reader-navbar,
+body.theme-linkedin .universal-reader-navbar,
+body.theme-zalo .universal-reader-navbar,
+body.theme-thuvienphapluat .universal-reader-navbar,
+body.theme-thuvienphapluat-cu .universal-reader-navbar,
+body.theme-misa .universal-reader-navbar,
+body.theme-gmail .universal-reader-navbar,
+body.theme-outlook .universal-reader-navbar,
+body.theme-jira .universal-reader-navbar,
+body.theme-teams .universal-reader-navbar,
+body.theme-claude:not([data-theme="dark"]) .universal-reader-navbar,
+body.theme-chatgpt:not([data-theme="dark"]) .universal-reader-navbar {
+  --unav-bg: #f3f4f6;
+  --unav-border: #d9dde3;
+  --unav-text: #4b5563;
+  --unav-text-strong: #1f2937;
+  --unav-muted: #6b7280;
+  --unav-hover: rgba(15, 23, 42, 0.06);
+  --unav-divider: rgba(15, 23, 42, 0.13);
+  --unav-input-bg: #ffffff;
+  --unav-input-border: #d1d5db;
+  --unav-saved: #a16207;
+  --unav-lock-bg: rgba(161, 98, 7, 0.12);
+  --unav-lock-border: rgba(161, 98, 7, 0.35);
+}
+
+.universal-reader-navbar .unav-section {
+  gap: 2px;
+}
+
+.universal-reader-navbar .unav-left {
+  padding-right: 8px;
+  border-right: 1px solid var(--unav-divider);
+}
+
+.universal-reader-navbar .unav-center {
+  gap: 4px;
+  padding-right: 8px;
+  border-right: 1px solid var(--unav-divider);
+}
+
+.universal-reader-navbar .unav-right {
+  gap: 2px;
+}
+
+/* Hide loud giveaway brand text; keep only a subtle monochrome book glyph */
+.universal-reader-navbar .unav-brand {
+  background: transparent;
+  border: none;
+  padding: 0 4px 0 2px;
+  color: var(--unav-muted);
+  opacity: 0.7;
+  height: 24px;
+}
+
+.universal-reader-navbar .unav-brand svg {
+  color: var(--unav-muted);
+}
+
+.universal-reader-navbar .unav-brand-text {
+  display: none;
+}
+
+/* Flat calm ghost buttons across all controls (no rainbow pills) */
+.universal-reader-navbar .unav-btn,
+.universal-reader-navbar .unav-btn-upload,
+.universal-reader-navbar .unav-btn-switch-book,
+.universal-reader-navbar .unav-btn-bookmark,
+.universal-reader-navbar .unav-btn-tools,
+.universal-reader-navbar .unav-btn-theme,
+.universal-reader-navbar .unav-btn-portal,
+.universal-reader-navbar .unav-btn-boss,
+.universal-reader-navbar .unav-btn-custom-img,
+.universal-reader-navbar .unav-btn-hide,
+.universal-reader-navbar .unav-btn.hybrid-auth-button,
+.universal-reader-navbar .unav-btn.hybrid-auth-button.signed-in,
+.universal-reader-navbar #reader-keyboard-lock {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--unav-text);
+  border-radius: 4px;
+  height: 24px;
+  padding: 0 7px;
+  font-size: 11.5px;
+  font-weight: 500;
+  gap: 5px;
+  box-shadow: none;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.universal-reader-navbar .unav-btn:hover,
+.universal-reader-navbar .unav-btn-upload:hover,
+.universal-reader-navbar .unav-btn-switch-book:hover,
+.universal-reader-navbar .unav-btn-bookmark:hover,
+.universal-reader-navbar .unav-btn-tools:hover,
+.universal-reader-navbar .unav-btn-theme:hover,
+.universal-reader-navbar .unav-btn-portal:hover,
+.universal-reader-navbar .unav-btn-boss:hover,
+.universal-reader-navbar .unav-btn-custom-img:hover,
+.universal-reader-navbar .unav-btn-hide:hover,
+.universal-reader-navbar .unav-btn.hybrid-auth-button:hover,
+.universal-reader-navbar #reader-keyboard-lock:hover {
+  background: var(--unav-hover);
+  border-color: transparent;
+  color: var(--unav-text-strong);
+}
+
+/* Desaturate Google logo until hover so it doesn't flash rainbow colors */
+.universal-reader-navbar .hybrid-google-svg,
+.universal-reader-navbar .hybrid-google-mark {
+  filter: grayscale(1);
+  opacity: 0.72;
+  transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+.universal-reader-navbar .hybrid-auth-button:hover .hybrid-google-svg,
+.universal-reader-navbar .hybrid-auth-button:hover .hybrid-google-mark {
+  filter: none;
+  opacity: 1;
+}
+
+.universal-reader-navbar .unav-btn.hybrid-auth-button.needs-setup {
+  border-style: solid;
+  border-color: transparent;
+}
+
+/* Quiet file badge next to book switcher */
+.universal-reader-navbar .unav-dropdown-wrapper {
+  gap: 2px;
+}
+
+.universal-reader-navbar .unav-file-badge,
+.universal-reader-navbar .unav-file-badge.clickable {
+  max-width: 138px;
+  height: 24px;
+  padding: 0 7px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--unav-muted);
+  font-size: 11px;
+}
+
+.universal-reader-navbar .unav-file-badge:hover,
+.universal-reader-navbar .unav-file-badge.clickable:hover {
+  background: var(--unav-hover);
+  border-color: transparent;
+  color: var(--unav-text-strong);
+}
+
+/* Inline borderless page & font controls separated by hairline divider */
+.universal-reader-navbar .unav-control-group {
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  height: 24px;
+  padding: 0 4px;
+  gap: 2px;
+}
+
+.universal-reader-navbar .unav-font-ctrl {
+  border-left: 1px solid var(--unav-divider);
+  border-right: 1px solid var(--unav-divider);
+  padding: 0 6px;
+  margin: 0 2px;
+}
+
+.universal-reader-navbar .unav-icon-btn,
+.universal-reader-navbar .unav-btn-sm {
+  color: var(--unav-muted);
+  height: 22px;
+  min-width: 22px;
+  border-radius: 4px;
+}
+
+.universal-reader-navbar .unav-icon-btn:hover,
+.universal-reader-navbar .unav-btn-sm:hover {
+  background: var(--unav-hover);
+  color: var(--unav-text-strong);
+}
+
+.universal-reader-navbar .unav-indicator,
+.universal-reader-navbar .unav-font-indicator {
+  color: var(--unav-text-strong);
+  font-weight: 500;
+  font-size: 11.5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.universal-reader-navbar .unav-jump-box input {
+  width: 34px;
+  height: 20px;
+  margin-left: 2px;
+  background: var(--unav-input-bg);
+  border: 1px solid var(--unav-input-border);
+  border-radius: 4px;
+  color: var(--unav-text-strong);
+  font-size: 11px;
+}
+
+.universal-reader-navbar .unav-jump-box input:focus {
+  border-color: var(--unav-text);
+  background: var(--unav-input-bg);
+  box-shadow: none;
+}
+
+/* Subtle stateful cues only (no loud yellow/red bricks) */
+.universal-reader-navbar .unav-btn-bookmark {
+  min-width: auto;
+}
+
+.universal-reader-navbar .unav-btn-bookmark.saved {
+  color: var(--unav-text-strong);
+  background: transparent;
+  border-color: transparent;
+}
+
+.universal-reader-navbar .unav-btn-bookmark.saved .unav-bookmark-icon {
+  color: var(--unav-saved);
+}
+
+.universal-reader-navbar .unav-btn-bookmark.saved:hover {
+  background: var(--unav-hover);
+  color: var(--unav-text-strong);
+}
+
+.universal-reader-navbar #reader-keyboard-lock[aria-pressed="true"] {
+  background: var(--unav-lock-bg);
+  border-color: var(--unav-lock-border);
+  color: var(--unav-saved);
+}
+
+.universal-reader-navbar .unav-btn-boss .boss-badge {
+  background: var(--unav-input-bg) !important;
+  color: var(--unav-muted) !important;
+  border: 1px solid var(--unav-input-border) !important;
+  box-shadow: none;
+  font-size: 9.5px;
+  font-weight: 600;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.universal-reader-navbar .unav-btn-boss.boss-active {
+  background: var(--unav-hover) !important;
+  border-color: var(--unav-input-border) !important;
+  color: var(--unav-text-strong) !important;
+}
+
+.universal-reader-navbar .unav-btn-hide {
+  color: var(--unav-muted);
+  margin-left: 2px;
+}
+
+@media (max-width: 1366px) {
+  .universal-reader-navbar {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  .universal-reader-navbar .unav-left,
+  .universal-reader-navbar .unav-center {
+    padding-right: 5px;
+  }
+  .universal-reader-navbar .unav-brand {
+    display: none;
+  }
+  .universal-reader-navbar .unav-btn,
+  .universal-reader-navbar .unav-btn-upload,
+  .universal-reader-navbar .unav-btn-switch-book,
+  .universal-reader-navbar .unav-btn-bookmark,
+  .universal-reader-navbar .unav-btn-tools,
+  .universal-reader-navbar .unav-btn-theme,
+  .universal-reader-navbar .unav-btn-portal,
+  .universal-reader-navbar .unav-btn-boss,
+  .universal-reader-navbar .unav-btn-custom-img,
+  .universal-reader-navbar .unav-btn-hide,
+  .universal-reader-navbar .unav-btn.hybrid-auth-button,
+  .universal-reader-navbar #reader-keyboard-lock {
+    padding: 0 5px;
+    gap: 3px;
+    font-size: 11px;
+  }
+  .universal-reader-navbar .unav-file-badge,
+  .universal-reader-navbar .unav-file-badge.clickable {
+    max-width: 96px;
+    padding: 0 4px;
+  }
+  .universal-reader-navbar .unav-indicator,
+  .universal-reader-navbar .unav-font-indicator {
+    padding: 0 3px;
+    min-width: auto;
+  }
+  .universal-reader-navbar .unav-jump-box input {
+    width: 30px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .universal-reader-navbar .unav-file-badge,
+  .universal-reader-navbar .unav-file-badge.clickable {
+    max-width: 82px;
+  }
+}
+
+@media (max-width: 900px) {
+  .universal-reader-navbar {
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .universal-reader-navbar .unav-left,
+  .universal-reader-navbar .unav-center {
+    padding-right: 6px;
+  }
+}
+
 #online-story-picker[hidden], .drive-book-status[hidden] { display: none !important; }
 #gdrive-sync-card .gdrive-kicker-row { margin: 0; gap: 5px; }
 #gdrive-btn-help, .drive-book-status {

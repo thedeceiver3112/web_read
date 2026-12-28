@@ -7,7 +7,7 @@
     <meta name="robots" content="index,follow" />
     <title>Chính sách bảo mật | The Deceiver</title>
     <link rel="canonical" href="https://thedeceiver.site/privacy.html" />
-    <link rel="stylesheet" href="css/legal.css?v=20261228-drive-sync-1" />
+    <link rel="stylesheet" href="css/legal.css?v=20261228-google-drive-login-1" />
   </head>
   <body>
     <header class="legal-topbar">
@@ -33,7 +33,7 @@
         <p class="legal-updated">Ngày có hiệu lực: 06/11/2026 · Cập nhật gần nhất: 27/12/2026</p>
 
         <div class="legal-summary">
-          <p><strong>Tóm tắt:</strong> Nội dung file PDF, TXT, EPUB hoặc HTML bạn chọn được xử lý và lưu trong trình duyệt. Khi đăng nhập Google, The Deceiver chỉ đồng bộ hồ sơ cơ bản, metadata tài liệu, tiến độ, dấu trang và cài đặt; không tải file gốc hoặc toàn bộ nội dung sách lên máy chủ. Nếu bạn chủ động bật tính năng sao lưu Google Drive (tùy chọn), file được gửi thẳng từ trình duyệt lên thư mục riêng trên Google Drive cá nhân của bạn bằng quyền <code>drive.file</code>.</p>
+          <p><strong>Tóm tắt:</strong> Nội dung file PDF, TXT, EPUB hoặc HTML bạn chọn được xử lý và lưu trong trình duyệt. Khi đăng nhập Google, The Deceiver chỉ đồng bộ hồ sơ cơ bản, metadata tài liệu, tiến độ, dấu trang và cài đặt; không tải file gốc hoặc toàn bộ nội dung sách lên máy chủ. Khi bạn cấp quyền Drive và chọn lưu truyện hoặc bật tự lưu, file được gửi thẳng từ trình duyệt lên thư mục riêng trên Google Drive cá nhân của bạn bằng quyền <code>drive.file</code>.</p>
         </div>
 
         <section id="pham-vi">
@@ -52,13 +52,14 @@
           </ul>
 
           <h3>2.2. Khi bạn đăng nhập bằng Google</h3>
-          <p>Ứng dụng yêu cầu phạm vi <code>openid</code>, <code>email</code> và <code>profile</code>. Dữ liệu nhận từ Google có thể gồm:</p>
+          <p>Khi đăng nhập trên web, ứng dụng yêu cầu <code>openid</code>, <code>email</code>, <code>profile</code> và quyền tùy chọn <code>drive.file</code>. Dữ liệu nhận từ Google có thể gồm:</p>
           <ul>
             <li>Mã định danh tài khoản Google.</li>
             <li>Địa chỉ email, tên hiển thị và URL ảnh đại diện.</li>
             <li>Thời điểm đăng nhập gần nhất và phiên đăng nhập của The Deceiver.</li>
           </ul>
-          <p>The Deceiver mặc định không yêu cầu quyền truy cập Gmail, Google Drive, danh bạ hoặc mật khẩu Google của bạn. Riêng khi bạn chủ động bấm <strong>Kết nối Drive</strong> để sao lưu truyện, trình duyệt sẽ xin quyền hẹp <code>https://www.googleapis.com/auth/drive.file</code> để tạo và đọc lại các file do chính The Deceiver lưu trong thư mục riêng <code>The Deceiver Library</code> trên Google Drive cá nhân của bạn; file không đi qua máy chủ The Deceiver và access token chỉ giữ tạm trong phiên trình duyệt (<code>sessionStorage</code>).</p>
+          <p>Bạn có thể đăng nhập mà không cấp quyền Drive. Khi được cấp quyền, ứng dụng có thể lưu, đọc, cập nhật và xóa các file do ứng dụng tạo trên Drive của bạn. Truyện mới được tự động lưu theo mặc định. Bạn có thể tắt <strong>Tự lưu truyện mới</strong> trên trang chủ hoặc chọn từng truyện để lưu. File được gửi trực tiếp từ trình duyệt lên Google Drive.</p>
+          <p>Máy chủ mã hóa thông tin cấp quyền Drive trong cookie HttpOnly gắn với phiên đăng nhập, tối đa 30 ngày, để tự gia hạn quyền truy cập. Trang web chỉ giữ mã truy cập ngắn hạn trong bộ nhớ. Đăng xuất sẽ xóa cookie này và giữ nguyên các file đã lưu trên Drive.</p>
 
           <h3>2.3. File và dữ liệu đọc</h3>
           <ul>

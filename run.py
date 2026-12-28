@@ -262,6 +262,8 @@ class StealthHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         if (path.startswith('/api/affiliate/') or path.startswith('/api/admin/affiliate/')) \
                 and self._handle_local_affiliate_mock(path):
             return True
+        if path == '/api/auth/drive-token' and self.command == 'POST':
+            return self._send_mock_json({"connected": False})
         if path == '/api/auth/status' and self.command == 'GET':
             return self._send_mock_json({
                 "enabled": True,

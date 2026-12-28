@@ -794,7 +794,7 @@ function renderHybridAuthButton() {
     if (!hybridSyncState.authenticated) {
       button.innerHTML = `${GOOGLE_G_SVG}<span>Đăng nhập Google</span>`;
       button.title = hybridSyncState.enabled
-        ? 'Đăng nhập Google để đồng bộ tiến độ và dấu trang'
+        ? 'Đăng nhập Google để đồng bộ tiến độ, dấu trang và lưu truyện trên Drive'
         : 'Google Sync chưa được cấu hình trên server';
       button.classList.toggle('needs-setup', !hybridSyncState.enabled);
       button.classList.remove('dropdown-open');
@@ -902,27 +902,49 @@ function closeHybridAccountDropdown() {
   });
 }
 
-async function performHybridLogout() {
+function clearGoogleSession() {
   closeHybridAccountDropdown();
+  window.GoogleDriveSync?.clearSession?.();
+  clearTimeout(hybridSyncState.pushTimer);
+  hybridSyncState.authenticated = false;
+  hybridSyncState.csrfToken = '';
+  hybridSyncState.user = null;
+  renderHybridAuthButton();
+}
+
+// The login cookie is shared across tabs. Stop old uploads on account changes.
+const googleSessionEvent = 'stealth_google_session_changed';
+let googleSessionRevision = 0;
+window.addEventListener('storage', event => {
+  if (event.key === googleSessionEvent) {
+    googleSessionRevision++;
+    clearGoogleSession();
+  }
+});
+window.addEventListener('pageshow', event => {
+  if (event.persisted) {
+    clearGoogleSession();
+    initializeHybridSync();
+  }
+});
+
+function signalGoogleSessionChange() {
+  try { localStorage.setItem(googleSessionEvent, String(Date.now())); } catch (_) {}
+}
+
+async function performHybridLogout() {
+  const csrf = hybridSyncState.csrfToken;
+  clearGoogleSession();
+  signalGoogleSessionChange();
   try {
     const response = await fetch('/api/auth/logout', {
-      method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': hybridSyncState.csrfToken }
+      method: 'POST', credentials: 'same-origin', headers: { 'X-CSRF-Token': csrf }
     });
-    if (response.ok) {
-      hybridSyncState.authenticated = false;
-      hybridSyncState.csrfToken = '';
-      hybridSyncState.user = null;
-      renderHybridAuthButton();
-      showPageFlipToast('Đã đăng xuất tài khoản Google');
-    }
+    if (!response.ok && response.status !== 401) throw new Error('HTTP ' + response.status);
+    showPageFlipToast('Đã đăng xuất tài khoản Google');
   } catch (err) {
-    console.error('Logout error:', err);
-    hybridSyncState.authenticated = false;
-    hybridSyncState.csrfToken = '';
-    hybridSyncState.user = null;
-    renderHybridAuthButton();
+    showPageFlipToast('Chưa thể đăng xuất trên máy chủ. Hãy tải lại trang và thử lại.');
   }
-  window.GoogleDriveSync?.clearSession?.();
 }
 
 // Global click and keydown handlers to dismiss dropdown
@@ -943,16 +965,22 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('resize', closeHybridAccountDropdown);
 
 async function initializeHybridSync() {
+  const revision = ++googleSessionRevision;
   renderHybridAuthButton();
   try {
     const response = await fetch('/api/auth/status', { credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok) return;
     const data = await response.json();
+    if (revision !== googleSessionRevision) return;
     hybridSyncState.enabled = Boolean(data.enabled);
     hybridSyncState.authenticated = Boolean(data.authenticated);
     hybridSyncState.csrfToken = data.csrfToken || '';
     hybridSyncState.user = data.user || null;
-    window.GoogleDriveSync?.setClientId?.(data.googleClientId || '');
+    try {
+      if (data.authenticated && sessionStorage.getItem('stealth_google_login_pending')) signalGoogleSessionChange();
+      sessionStorage.removeItem('stealth_google_login_pending');
+    } catch (_) {}
+    window.GoogleDriveSync?.setSession?.(data.authenticated ? data.csrfToken : '');
     renderHybridAuthButton();
     if (hybridSyncState.authenticated) postAnalyticsEvent('identify');
     if (hybridSyncState.authenticated && getCurrentDocumentId()) await pullHybridDocument();
@@ -961,20 +989,22 @@ async function initializeHybridSync() {
   }
 }
 
+function startGoogleLogin() {
+  if (!hybridSyncState.enabled) {
+    window.alert('Google Login chưa sẵn sàng. Hãy kiểm tra cấu hình đăng nhập trên máy chủ.');
+    return;
+  }
+  const returnPath = window.location.pathname + window.location.search;
+  try { sessionStorage.setItem('stealth_google_login_pending', '1'); } catch (_) {}
+  window.location.href = '/api/auth/google/start?return=' + encodeURIComponent(returnPath);
+}
+
 async function handleHybridAuthClick(e) {
   if (e) {
     if (e.preventDefault) e.preventDefault();
     if (e.stopPropagation) e.stopPropagation();
   }
-  if (!hybridSyncState.enabled) {
-    window.alert('Google Login chưa được cấu hình trên server. Cần khai báo GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, APP_SESSION_SECRET và thông tin MySQL trong cPanel.');
-    return;
-  }
-  if (!hybridSyncState.authenticated) {
-    const returnPath = `${window.location.pathname}${window.location.search}`;
-    window.location.href = `/api/auth/google/start?return=${encodeURIComponent(returnPath)}`;
-    return;
-  }
+  if (!hybridSyncState.authenticated) return startGoogleLogin();
   const button = (e && e.currentTarget) ? e.currentTarget : document.querySelector('.hybrid-auth-button');
   if (button) {
     toggleHybridAccountDropdown(button);
@@ -1007,8 +1037,7 @@ async function pushHybridDocument(options = {}) {
       body: JSON.stringify(payload)
     });
     if (response.status === 401) {
-      hybridSyncState.authenticated = false;
-      renderHybridAuthButton();
+      clearGoogleSession();
     }
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return true;

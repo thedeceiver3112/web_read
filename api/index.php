@@ -4,6 +4,9 @@ declare(strict_types=1);
 const SESSION_COOKIE = 'sr_session';
 const OAUTH_STATE_COOKIE = 'sr_oauth_state';
 const SESSION_DAYS = 30;
+const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const DRIVE_COOKIE = 'sr_drive';
+const DRIVE_PATH = '/api/auth/drive-token';
 const MAX_JSON_BODY = 524288;
 const MAX_STORY_RESPONSE_BODY = 5242880;
 const STORY_PROXY_RATE_LIMIT = 120;
@@ -624,11 +627,11 @@ function is_https(): bool
     return (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || $forwarded === 'https';
 }
 
-function set_secure_cookie(string $name, string $value, int $maxAge): void
+function set_secure_cookie(string $name, string $value, int $maxAge, string $path = '/'): void
 {
     $parts = [
         $name . '=' . $value,
-        'Path=/',
+        'Path=' . $path,
         'Max-Age=' . max(0, $maxAge),
         'Expires=' . gmdate('D, d M Y H:i:s T', $maxAge > 0 ? time() + $maxAge : time() - 3600),
         'HttpOnly',
@@ -731,22 +734,73 @@ function require_csrf(array $session): void
     }
 }
 
-function google_claims(array $config, string $code): array
+function google_token(array $config, array $grant): array
 {
     $post = http_build_query([
-        'code' => $code,
         'client_id' => $config['google_client_id'],
         'client_secret' => $config['google_client_secret'],
-        'redirect_uri' => $config['google_redirect_uri'],
-        'grant_type' => 'authorization_code',
-    ]);
+    ] + $grant);
     $curl = curl_init('https://oauth2.googleapis.com/token');
     curl_setopt_array($curl, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $post, CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 15]);
     $body = curl_exec($curl);
     $status = (int)curl_getinfo($curl, CURLINFO_HTTP_CODE);
     curl_close($curl);
     $token = json_decode((string)$body, true);
-    if ($status !== 200 || !is_array($token) || empty($token['id_token'])) {
+    if ($status === 400 && isset($grant['refresh_token'])) return [];
+    if ($status !== 200 || !is_array($token)) throw new RuntimeException('Không nhận được phản hồi Google.');
+    return $token;
+}
+
+function drive_grant(array $token, string $refresh = ''): array
+{
+    return ['accessToken' => $token['access_token'], 'expires' => time() + (int)$token['expires_in'],
+            'refresh' => $token['refresh_token'] ?? $refresh];
+}
+
+function drive_key(array $config): string
+{
+    return hash_hmac('sha256', 'drive-v1', $config['app_session_secret'], true);
+}
+
+function set_drive_cookie(array $config, string $sessionToken, ?array $grant): void
+{
+    if (!$grant) {
+        set_secure_cookie(DRIVE_COOKIE, '', 0, DRIVE_PATH);
+        return;
+    }
+    $nonce = random_bytes(12);
+    $cipher = openssl_encrypt(json_encode($grant, JSON_UNESCAPED_SLASHES), 'aes-256-gcm',
+        drive_key($config), OPENSSL_RAW_DATA, $nonce, $tag, $sessionToken);
+    if ($cipher === false) throw new RuntimeException('Không thể lưu phiên Drive.');
+    set_secure_cookie(DRIVE_COOKIE, base64url_encode($nonce . $cipher . $tag), SESSION_DAYS * 86400, DRIVE_PATH);
+}
+
+function drive_response(array $config): void
+{
+    $blob = base64url_decode((string)($_COOKIE[DRIVE_COOKIE] ?? ''));
+    if (strlen($blob) <= 28) json_response(200, ['connected' => false]);
+    $sessionToken = request_session_token();
+    $raw = openssl_decrypt(substr($blob, 12, -16), 'aes-256-gcm', drive_key($config),
+        OPENSSL_RAW_DATA, substr($blob, 0, 12), substr($blob, -16), $sessionToken);
+    if ($raw === false) json_response(200, ['connected' => false]);
+    $grant = json_decode($raw, true);
+    if ($grant['expires'] <= time() + 90) {
+        if (empty($grant['refresh'])) json_response(200, ['connected' => false]);
+        $token = google_token($config, ['grant_type' => 'refresh_token', 'refresh_token' => $grant['refresh']]);
+        if (!$token || (isset($token['scope']) && !in_array(DRIVE_SCOPE, explode(' ', $token['scope']), true))) {
+            json_response(200, ['connected' => false]);
+        }
+        $grant = drive_grant($token, $grant['refresh']);
+        set_drive_cookie($config, $sessionToken, $grant);
+    }
+    json_response(200, ['accessToken' => $grant['accessToken'], 'expiresIn' => $grant['expires'] - time()]);
+}
+
+function google_claims(array $config, string $code): array
+{
+    $token = google_token($config, ['code' => $code, 'redirect_uri' => $config['google_redirect_uri'],
+                                    'grant_type' => 'authorization_code']);
+    if (empty($token['id_token'])) {
         throw new RuntimeException('Google không trả về ID token');
     }
     $verifyUrl = 'https://oauth2.googleapis.com/tokeninfo?id_token=' . rawurlencode($token['id_token']);
@@ -762,6 +816,9 @@ function google_claims(array $config, string $code): array
         || !in_array($claims['email_verified'] ?? false, [true, 'true', '1', 1], true)
         || (int)($claims['exp'] ?? 0) <= time()) {
         throw new RuntimeException('ID token Google không hợp lệ');
+    }
+    if (in_array(DRIVE_SCOPE, explode(' ', $token['scope'] ?? ''), true)) {
+        $claims['_drive'] = drive_grant($token);
     }
     return $claims;
 }
@@ -1249,7 +1306,7 @@ try {
     if ($path === '/api/auth/google/start' && $method === 'GET') {
         $state = signed_state((string)($_GET['return'] ?? '/'), (string)$config['app_session_secret']);
         set_secure_cookie(OAUTH_STATE_COOKIE, $state, 600);
-        redirect_response('https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query(['client_id' => $config['google_client_id'], 'redirect_uri' => $config['google_redirect_uri'], 'response_type' => 'code', 'scope' => 'openid email profile', 'state' => $state, 'prompt' => 'select_account', 'access_type' => 'online']));
+        redirect_response('https://accounts.google.com/o/oauth2/v2/auth?' . http_build_query(['client_id' => $config['google_client_id'], 'redirect_uri' => $config['google_redirect_uri'], 'response_type' => 'code', 'scope' => 'openid email profile ' . DRIVE_SCOPE, 'state' => $state, 'prompt' => 'select_account consent', 'access_type' => 'offline']));
     }
     if ($path === '/api/auth/desktop/start' && $method === 'GET') {
         $challenge = strtolower((string)($_GET['challenge'] ?? ''));
@@ -1264,8 +1321,15 @@ try {
         $state = (string)($_GET['state'] ?? '');
         $code = (string)($_GET['code'] ?? '');
         $stateData = verify_state($state, (string)$config['app_session_secret']);
-        if (!$stateData || !hash_equals($state, (string)($_COOKIE[OAUTH_STATE_COOKIE] ?? '')) || $code === '') json_response(400, ['error' => 'Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn']);
+        if (!$stateData || !hash_equals($state, (string)($_COOKIE[OAUTH_STATE_COOKIE] ?? ''))) json_response(400, ['error' => 'Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn']);
+        if (($_GET['error'] ?? '') === 'access_denied' && empty($stateData['desktopChallenge'])) {
+            set_secure_cookie(OAUTH_STATE_COOKIE, '', 0);
+            redirect_response(safe_return_path((string)($stateData['return'] ?? '/')));
+        }
+        if ($code === '') json_response(400, ['error' => 'Thiếu mã đăng nhập Google']);
         $claims = google_claims($config, $code);
+        $driveGrant = $claims['_drive'] ?? null;
+        unset($claims['_drive']);
         $desktopChallenge = strtolower((string)($stateData['desktopChallenge'] ?? ''));
         if ($desktopChallenge !== '') {
             if (!preg_match('/^[0-9a-f]{64}$/D', $desktopChallenge)) {
@@ -1276,12 +1340,17 @@ try {
             redirect_response('/desktop-auth-complete.html');
         }
         $token = create_session($config, $claims);
+        set_drive_cookie($config, $token, $driveGrant);
         set_secure_cookie(SESSION_COOKIE, $token, SESSION_DAYS * 86400);
         set_secure_cookie(OAUTH_STATE_COOKIE, '', 0);
         redirect_response(safe_return_path((string)($stateData['return'] ?? '/')));
     }
     $session = current_session($config);
     if (!$session) json_response(401, ['error' => 'Chưa đăng nhập']);
+    if ($path === DRIVE_PATH && $method === 'POST') {
+        require_csrf($session);
+        drive_response($config);
+    }
     handle_affiliate_admin($config, $session, $path, $method);
     if ($path === '/api/admin/analytics' && $method === 'GET') {
         require_analytics_admin($config, $session);
@@ -1297,6 +1366,7 @@ try {
         $stmt = $pdo->prepare('DELETE FROM auth_sessions WHERE token_hash=?');
         $stmt->execute([hash('sha256', request_session_token())]);
         set_secure_cookie(SESSION_COOKIE, '', 0);
+        set_drive_cookie($config, '', null);
         json_response(200, ['ok' => true]);
     }
     if ($path === '/api/sync/document' && $method === 'GET') {

@@ -26,6 +26,9 @@ SESSION_COOKIE = "sr_session"
 OAUTH_STATE_COOKIE = "sr_oauth_state"
 MAX_JSON_BODY = 512 * 1024
 SESSION_DAYS = 30
+DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.file"
+DRIVE_COOKIE = "sr_drive"
+DRIVE_PATH = "/api/auth/drive-token"
 
 
 @dataclass
@@ -190,13 +193,11 @@ def _parse_json(body: bytes) -> dict[str, Any]:
     return value
 
 
-def _exchange_google_code(config: dict[str, Any], code: str) -> dict[str, Any]:
+def _google_token(config, grant):
     encoded = urlencode({
-        "code": code,
         "client_id": config["client_id"],
         "client_secret": config["client_secret"],
-        "redirect_uri": config["redirect_uri"],
-        "grant_type": "authorization_code",
+        **grant,
     }).encode("utf-8")
     request = Request(
         "https://oauth2.googleapis.com/token",
@@ -205,7 +206,12 @@ def _exchange_google_code(config: dict[str, Any], code: str) -> dict[str, Any]:
         method="POST",
     )
     with urlopen(request, timeout=15) as response:
-        token_data = json.loads(response.read().decode("utf-8"))
+        return json.loads(response.read().decode("utf-8"))
+
+
+def _exchange_google_code(config: dict[str, Any], code: str) -> dict[str, Any]:
+    token_data = _google_token(config, {"code": code, "redirect_uri": config["redirect_uri"],
+                                        "grant_type": "authorization_code"})
     raw_id_token = token_data.get("id_token", "")
     if not raw_id_token:
         raise ValueError("Google không trả về ID token")
@@ -216,18 +222,71 @@ def _exchange_google_code(config: dict[str, Any], code: str) -> dict[str, Any]:
     claims = id_token.verify_oauth2_token(raw_id_token, google_requests.Request(), config["client_id"])
     if not claims.get("email_verified"):
         raise ValueError("Email Google chưa được xác minh")
+    if DRIVE_SCOPE in token_data.get("scope", "").split():
+        claims["_drive"] = _drive_grant(token_data)
     return claims
 
 
-def _google_authorization_url(config: dict[str, Any], state: str) -> str:
+def _drive_grant(data, refresh=""):
+    return {"accessToken": data["access_token"], "expires": int(time.time()) + int(data["expires_in"]),
+            "refresh": data.get("refresh_token") or refresh}
+
+
+def _drive_cipher(config):
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    return AESGCM(hmac.digest(config["app_secret"].encode(), b"drive-v1", "sha256"))
+
+
+def _drive_cookie(config, session_token, grant, secure):
+    # Bind the encrypted grant to this particular login, including across tabs.
+    value, age = "", 0
+    if grant:
+        nonce = secrets.token_bytes(12)
+        encrypted = _drive_cipher(config).encrypt(nonce, json.dumps(grant).encode(), session_token.encode())
+        value = _b64encode(nonce + encrypted)
+        age = SESSION_DAYS * 86400
+    return _cookie(DRIVE_COOKIE, value, age, secure).replace("Path=/;", f"Path={DRIVE_PATH};")
+
+
+def _drive_response(config, headers, secure):
+    from cryptography.exceptions import InvalidTag
+    token = _session_token(headers)
+    raw = _cookie_map(headers.get("cookie", "")).get(DRIVE_COOKIE)
+    unavailable = _json_response(200, {"connected": False})
+    if not raw:
+        return unavailable
+    try:
+        blob = _b64decode(raw)
+        grant = json.loads(_drive_cipher(config).decrypt(blob[:12], blob[12:], token.encode()))
+    except (ValueError, InvalidTag):
+        return unavailable
+    extra = [("Cache-Control", "no-store")]
+    if grant["expires"] <= time.time() + 90:
+        if not grant["refresh"]:
+            return unavailable
+        from urllib.error import HTTPError
+        try:
+            data = _google_token(config, {"grant_type": "refresh_token", "refresh_token": grant["refresh"]})
+        except HTTPError as exc:
+            if exc.code == 400:
+                return unavailable
+            raise
+        if "scope" in data and DRIVE_SCOPE not in data["scope"].split():
+            return unavailable
+        grant = _drive_grant(data, grant["refresh"])
+        extra.append(("Set-Cookie", _drive_cookie(config, token, grant, secure)))
+    return _json_response(200, {"accessToken": grant["accessToken"], "expiresIn": grant["expires"] - int(time.time())}, extra)
+
+
+def _google_authorization_url(config: dict[str, Any], state: str, drive=False) -> str:
     return "https://accounts.google.com/o/oauth2/v2/auth?" + urlencode({
         "client_id": config["client_id"],
         "redirect_uri": config["redirect_uri"],
         "response_type": "code",
-        "scope": "openid email profile",
+        "scope": "openid email profile" + (" " + DRIVE_SCOPE if drive else ""),
         "state": state,
-        "prompt": "select_account",
-        "access_type": "online",
+        "prompt": "select_account consent" if drive else "select_account",
+        "access_type": "offline" if drive else "online",
     })
 
 
@@ -442,7 +501,7 @@ def handle_api_request(method: str, raw_path: str, headers: dict[str, str], body
             query = parse_qs(parsed.query)
             return_path = _safe_return_path((query.get("return") or ["/"])[0])
             state = _signed_oauth_state(return_path, config["app_secret"])
-            location = _google_authorization_url(config, state)
+            location = _google_authorization_url(config, state, drive=True)
             return ApiResponse(302, None, [("Location", location), ("Set-Cookie", _cookie(OAUTH_STATE_COOKIE, state, 600, secure_cookie))])
 
         if path == "/api/auth/desktop/start" and method == "GET":
@@ -463,9 +522,17 @@ def handle_api_request(method: str, raw_path: str, headers: dict[str, str], body
             code = (query.get("code") or [""])[0]
             cookie_state = _cookie_map(headers.get("cookie", "")).get(OAUTH_STATE_COOKIE, "")
             state_data = _verify_oauth_state(state, config["app_secret"])
-            if not state_data or not hmac.compare_digest(state, cookie_state) or not code:
+            if not state_data or not hmac.compare_digest(state, cookie_state):
                 return _json_response(400, {"error": "Phiên đăng nhập Google không hợp lệ hoặc đã hết hạn"})
+            if query.get("error") == ["access_denied"] and not state_data.get("desktopChallenge"):
+                return ApiResponse(302, None, [
+                    ("Location", _safe_return_path(state_data.get("return", "/"))),
+                    ("Set-Cookie", _cookie(OAUTH_STATE_COOKIE, "", 0, secure_cookie)),
+                ])
+            if not code:
+                return _json_response(400, {"error": "Thiếu mã đăng nhập Google"})
             claims = _exchange_google_code(config, code)
+            grant = claims.pop("_drive", None)
             desktop_challenge = str(state_data.get("desktopChallenge") or "").lower()
             if desktop_challenge:
                 if not re.fullmatch(r"[0-9a-f]{64}", desktop_challenge):
@@ -479,6 +546,7 @@ def handle_api_request(method: str, raw_path: str, headers: dict[str, str], body
             return ApiResponse(302, None, [
                 ("Location", _safe_return_path(state_data.get("return", "/"))),
                 ("Set-Cookie", _cookie(SESSION_COOKIE, session_token, SESSION_DAYS * 86400, secure_cookie)),
+                ("Set-Cookie", _drive_cookie(config, session_token, grant, secure_cookie)),
                 ("Set-Cookie", _cookie(OAUTH_STATE_COOKIE, "", 0, secure_cookie)),
             ])
 
@@ -486,11 +554,17 @@ def handle_api_request(method: str, raw_path: str, headers: dict[str, str], body
         if not session:
             return _json_response(401, {"error": "Chưa đăng nhập"})
 
+        if path == DRIVE_PATH and method == "POST":
+            if not _require_csrf(headers, session):
+                return _json_response(403, {"error": "CSRF token không hợp lệ"})
+            return _drive_response(config, headers, secure_cookie)
+
         if path == "/api/auth/logout" and method == "POST":
             if not _require_csrf(headers, session):
                 return _json_response(403, {"error": "CSRF token không hợp lệ"})
             _logout(config, headers)
-            return _json_response(200, {"ok": True}, [("Set-Cookie", _cookie(SESSION_COOKIE, "", 0, secure_cookie))])
+            return _json_response(200, {"ok": True}, [("Set-Cookie", _cookie(SESSION_COOKIE, "", 0, secure_cookie)),
+                                                      ("Set-Cookie", _drive_cookie(config, "", None, secure_cookie))])
 
         if path == "/api/sync/document" and method == "GET":
             document_id = str((parse_qs(parsed.query).get("documentId") or [""])[0])[:100]

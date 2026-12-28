@@ -6,9 +6,7 @@
 (function () {
   'use strict';
 
-  const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const DRIVE_FOLDER_NAME = 'The Deceiver Library';
-  const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
   const DRIVE_API_BASE = 'https://www.googleapis.com/drive/v3';
   const DRIVE_UPLOAD_BASE = 'https://www.googleapis.com/upload/drive/v3';
   const MULTIPART_MAX_BYTES = 4 * 1024 * 1024;
@@ -26,15 +24,15 @@
   };
 
   const state = {
-    clientId: '',
+    sessionId: 0,
+    csrf: '',
+    pending: null,
+    retry: false,
     accessToken: '',
     expiresAt: 0,
     folderId: '',
     autoSync: true,
-    busy: false,
-    files: [],
-    gisPromise: null,
-    tokenClient: null
+    files: []
   };
 
   function safeStorageGet(store, key) {
@@ -102,48 +100,20 @@
     state.autoSync = savedAuto === null ? true : savedAuto === 'true';
     // Older versions shared a folder ID across all accounts on this device.
     safeStorageRemove(localStorage, 'td_gdrive_folder_id_v1');
-    try {
-      const raw = safeStorageGet(sessionStorage, TOKEN_SESSION_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.accessToken && Number(parsed.expiresAt) > Date.now() + 30000) {
-        state.accessToken = String(parsed.accessToken);
-        state.expiresAt = Number(parsed.expiresAt);
-        scheduleExpiry();
-      } else {
-        safeStorageRemove(sessionStorage, TOKEN_SESSION_KEY);
-      }
-    } catch (_) {
-      safeStorageRemove(sessionStorage, TOKEN_SESSION_KEY);
-    }
-  }
-
-  function saveToken(accessToken, expiresInSec) {
-    if (state.accessToken) clearSession(false);
-    const ttlMs = (Number(expiresInSec) || 3600) * 1000;
-    state.accessToken = String(accessToken || '');
-    state.expiresAt = Date.now() + ttlMs;
-    scheduleExpiry();
-    safeStorageSet(sessionStorage, TOKEN_SESSION_KEY, JSON.stringify({
-      accessToken: state.accessToken,
-      expiresAt: state.expiresAt
-    }));
-  }
-
-  function scheduleExpiry() {
-    clearTimeout(expiryTimer);
-    expiryTimer = setTimeout(checkExpiry, Math.max(0, state.expiresAt - Date.now() - 15000));
+    safeStorageRemove(sessionStorage, TOKEN_SESSION_KEY);
   }
 
   function checkExpiry() {
-    if (!state.accessToken) return;
-    if (isConnected()) return scheduleExpiry();
-    clearSession(false);
-    notify('Phiên Google Drive đã hết hạn. Hãy kết nối lại để tiếp tục lưu truyện.');
+    if (state.csrf && state.accessToken && state.expiresAt <= Date.now() + 60000) {
+      refreshSession();
+    }
   }
 
-  function clearSession(revoke = true) {
-    const oldToken = state.accessToken;
+  function clearSession() {
+    state.sessionId++;
+    state.csrf = '';
+    state.pending = null;
+    state.retry = false;
     clearTimeout(expiryTimer);
     state.folderId = '';
     folderRequest = null;
@@ -156,9 +126,6 @@
     state.expiresAt = 0;
     state.files = [];
     safeStorageRemove(sessionStorage, TOKEN_SESSION_KEY);
-    if (revoke && oldToken && window.google?.accounts?.oauth2?.revoke) {
-      try { window.google.accounts.oauth2.revoke(oldToken, () => {}); } catch (_) {}
-    }
     if (document.getElementById('gdrive-sync-modal')?.classList.contains('show')) closeModal();
     document.getElementById('gdrive-file-list')?.replaceChildren();
     renderStatusUI();
@@ -168,76 +135,63 @@
     return Boolean(state.accessToken && state.expiresAt > Date.now() + 15000);
   }
 
-  function setClientId(clientId) {
-    const next = String(clientId || '').trim();
-    if (next && next !== state.clientId) {
-      state.clientId = next;
-      state.tokenClient = null;
-    }
-    renderStatusUI();
-  }
-
-  function ensureGisLoaded() {
-    if (window.google?.accounts?.oauth2?.initTokenClient) {
-      return Promise.resolve();
-    }
-    if (state.gisPromise) return state.gisPromise;
-    state.gisPromise = new Promise((resolve, reject) => {
-      const existing = document.querySelector(`script[src="${GIS_SCRIPT_URL}"]`);
-      if (existing) {
-        existing.addEventListener('load', () => resolve(), { once: true });
-        existing.addEventListener('error', () => reject(new Error('Không tải được Google Identity Services.')), { once: true });
-        return;
+  function refreshSession() {
+    if (!state.csrf) return Promise.resolve(false);
+    if (state.pending) return state.pending;
+    const session = state.sessionId;
+    const task = fetch('/api/auth/drive-token', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'X-CSRF-Token': state.csrf }
+    }).then(async response => {
+      if (session !== state.sessionId) return false;
+      if (response.status === 401 || response.status === 403) {
+        if (window.clearGoogleSession) window.clearGoogleSession();
+        else clearSession();
+        return false;
       }
-      const script = document.createElement('script');
-      script.src = GIS_SCRIPT_URL;
-      script.async = true;
-      script.defer = true;
-      script.onload = () => resolve();
-      script.onerror = () => {
-        state.gisPromise = null;
-        reject(new Error('Không tải được Google Identity Services.'));
-      };
-      document.head.appendChild(script);
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const data = await response.json();
+      if (session !== state.sessionId) return false;
+      state.retry = false;
+      if (!data.accessToken || !(data.expiresIn > 15)) {
+        state.accessToken = '';
+        state.files = [];
+        return false;
+      }
+      state.accessToken = data.accessToken;
+      state.expiresAt = Date.now() + data.expiresIn * 1000;
+      clearTimeout(expiryTimer);
+      expiryTimer = setTimeout(checkExpiry, Math.max(1000, data.expiresIn * 1000 - 59000));
+      return true;
+    }).catch(() => {
+      if (session === state.sessionId) {
+        state.retry = true;
+        if (isConnected()) expiryTimer = setTimeout(checkExpiry, 15000);
+      }
+      return false;
+    }).finally(() => {
+      if (session === state.sessionId) {
+        state.pending = null;
+        renderStatusUI();
+      }
     });
-    return state.gisPromise;
+    state.pending = task;
+    renderStatusUI();
+    return task;
   }
 
-  async function requestAccessToken(prompt = 'consent') {
-    if (!state.clientId) {
-      throw new Error('Server chưa trả về GOOGLE_CLIENT_ID. Vui lòng kiểm tra cấu hình Google OAuth trong cPanel.');
-    }
-    await ensureGisLoaded();
-    return new Promise((resolve, reject) => {
-      state.tokenClient = window.google.accounts.oauth2.initTokenClient({
-        client_id: state.clientId,
-        scope: DRIVE_SCOPE,
-        callback: (resp) => {
-          if (!resp || resp.error || !resp.access_token) {
-            const msg = resp?.error === 'access_denied'
-              ? 'Bạn đã hủy cấp quyền Google Drive.'
-              : (resp?.error_description || resp?.error || 'Không lấy được quyền Google Drive.');
-            reject(new Error(msg));
-            return;
-          }
-          saveToken(resp.access_token, resp.expires_in);
-          renderStatusUI();
-          resolve(state.accessToken);
-        },
-        error_callback: (err) => {
-          const msg = err?.type === 'popup_closed'
-            ? 'Bạn đã đóng cửa sổ xác thực Google.'
-            : 'Không mở được cửa sổ kết nối Google Drive.';
-          reject(new Error(msg));
-        }
-      });
-      state.tokenClient.requestAccessToken({ prompt });
-    });
+  async function setSession(csrf) {
+    clearSession();
+    if (!csrf) return;
+    state.csrf = csrf;
+    if (await refreshSession() && state.csrf === csrf && document.getElementById('gdrive-sync-card')) await checkLibrary();
   }
 
   async function driveFetch(url, options = {}) {
-    if (!isConnected()) {
-      const err = new Error('Phiên Google Drive đã hết hạn. Vui lòng bấm Kết nối Drive lại.');
+    const session = state.sessionId;
+    if (!isConnected() && state.pending) await state.pending;
+    if (session !== state.sessionId || !isConnected()) {
+      const err = new Error('Phiên Google Drive đã hết hạn. Hãy đăng nhập lại bằng Google.');
       err.code = 'AUTH_EXPIRED';
       throw err;
     }
@@ -246,10 +200,14 @@
     });
     const token = state.accessToken;
     const resp = await fetch(url, Object.assign({}, options, { headers }));
-    if (token !== state.accessToken) throw new Error('Phiên Drive đã thay đổi.');
+    if (session !== state.sessionId) throw new Error('Phiên Drive đã thay đổi.');
     if (resp.status === 401) {
-      clearSession(false);
-      const err = new Error('Phiên Google Drive đã hết hạn. Vui lòng bấm Kết nối Drive lại.');
+      if (token !== state.accessToken) return driveFetch(url, options);
+      state.accessToken = '';
+      state.files = [];
+      clearTimeout(expiryTimer);
+      renderStatusUI();
+      const err = new Error('Phiên Google Drive đã hết hạn. Hãy đăng nhập lại bằng Google.');
       err.code = 'AUTH_EXPIRED';
       throw err;
     }
@@ -276,7 +234,7 @@
       return 'Chưa bật Google Drive API trong Google Cloud Console (APIs & Services → Library → Google Drive API → Enable).';
     }
     if (reason === 'insufficientPermissions' || reason === 'ACCESS_TOKEN_SCOPE_INSUFFICIENT' || /insufficient.*scope/i.test(message)) {
-      return 'Thiếu quyền Google Drive (drive.file). Hãy bấm Ngắt → Kết nối Drive lại và tick chọn quyền truy cập Google Drive.';
+      return 'Thiếu quyền Google Drive (drive.file). Hãy đăng nhập lại và cho phép truy cập Drive.';
     }
     if (reason === 'storageQuotaExceeded') {
       return 'Google Drive của bạn đã hết dung lượng lưu trữ.';
@@ -286,7 +244,7 @@
 
   function ensureLibraryFolder() {
     if (folderRequest) return folderRequest;
-    const task = resolveLibraryFolder(state.accessToken).finally(() => {
+    const task = resolveLibraryFolder(state.sessionId).finally(() => {
       if (folderRequest === task) folderRequest = null;
     });
     folderRequest = task;
@@ -298,7 +256,7 @@
       const check = await driveFetch(`${DRIVE_API_BASE}/files/${encodeURIComponent(state.folderId)}?fields=id,trashed,mimeType,ownedByMe`);
       if (!check.ok && check.status !== 404) throw new Error(await extractDriveError(check, 'Không kiểm tra được thư mục Drive.'));
       const meta = check.ok ? await check.json() : null;
-      if (token !== state.accessToken) throw new Error('Phiên Drive đã thay đổi.');
+      if (token !== state.sessionId) throw new Error('Phiên Drive đã thay đổi.');
       if (meta?.ownedByMe && !meta.trashed && meta.mimeType === 'application/vnd.google-apps.folder') return meta.id;
       state.folderId = '';
     }
@@ -308,7 +266,7 @@
     if (!listResp.ok) throw new Error(await extractDriveError(listResp, 'Không tìm được thư mục Drive.'));
     if (listResp.ok) {
       const data = await listResp.json();
-      if (token !== state.accessToken) throw new Error('Phiên Drive đã thay đổi.');
+      if (token !== state.sessionId) throw new Error('Phiên Drive đã thay đổi.');
       if (Array.isArray(data.files) && data.files.length > 0) {
         state.folderId = data.files[0].id;
         return state.folderId;
@@ -331,7 +289,7 @@
       throw new Error(await extractDriveError(createResp, `Không tạo được thư mục trên Google Drive (HTTP ${createResp.status})`));
     }
     const created = await createResp.json();
-    if (token !== state.accessToken) throw new Error('Phiên Drive đã thay đổi.');
+    if (token !== state.sessionId) throw new Error('Phiên Drive đã thay đổi.');
     state.folderId = created.id;
     return state.folderId;
   }
@@ -484,16 +442,16 @@
     checkExpiry();
     if (saving || !isConnected()) return;
     if (library === 'error') return checkLibrary();
-    const token = state.accessToken;
+    const token = state.sessionId;
     saving = true;
     renderBooks();
     try {
       for (const book of pendingBooks()) {
-        if (token !== state.accessToken || !isConnected()) break;
+        if (token !== state.sessionId || !isConnected()) break;
         await saveOne(book.documentId);
       }
     } finally {
-      if (token === state.accessToken) {
+      if (token === state.sessionId) {
         saving = false;
         renderStatusUI();
       }
@@ -501,6 +459,7 @@
   }
 
   function renderBooks() {
+    if (!document.getElementById('gdrive-pending')) return;
     const connected = isConnected();
     const saved = savedBooks();
     document.querySelectorAll('.portal-book-item[data-doc-id]').forEach(row => {
@@ -552,10 +511,10 @@
 
   function uploadFile(file, id, options) {
     if (!file || !isConnected()) return Promise.resolve(null);
-    const token = state.accessToken;
+    const token = state.sessionId;
     if (uploads.has(id)) {
       return uploads.get(id).then(meta => {
-        if (meta && token === state.accessToken && needsOriginal(meta, file)) {
+        if (meta && token === state.sessionId && needsOriginal(meta, file)) {
           return uploadFile(file, id, options);
         }
         return meta;
@@ -563,13 +522,13 @@
     }
     errors.delete(id);
     const task = performUpload(file, id, options, token).then(meta => {
-      if (token === state.accessToken && meta) {
+      if (token === state.sessionId && meta) {
         revision++;
         state.files = [meta, ...state.files.filter(f => f.id !== meta.id)];
       }
       return meta;
     }).catch(err => {
-      if (token === state.accessToken) errors.set(id, err.message);
+      if (token === state.sessionId) errors.set(id, err.message);
       throw err;
     }).finally(() => {
       if (uploads.get(id) === task) uploads.delete(id);
@@ -584,14 +543,14 @@
     if (!file || !isConnected()) return null;
     const silent = Boolean(options.silent);
     const existing = await findExistingByDocId(documentId);
-    if (token !== state.accessToken) return null;
+    if (token !== state.sessionId) return null;
     if (existing && !needsOriginal(existing, file)) {
       if (!silent) notify(`"${file.name}" đã có sẵn trên Google Drive.`);
       return existing;
     }
 
     const folderId = existing ? null : await ensureLibraryFolder();
-    if (token !== state.accessToken) return null;
+    if (token !== state.sessionId) return null;
     const safeName = sanitizeDriveFileName(file.name, getFileExt(file.name) || 'txt');
     const mimeType = inferMimeType(file);
     const metadata = {
@@ -612,12 +571,12 @@
     } else if (getFileExt(safeName) === 'txt' && window.createDocumentFingerprint) {
       metadata.appProperties.tdContentId = await window.createDocumentFingerprint(file);
     }
-    if (token !== state.accessToken) return null;
+    if (token !== state.sessionId) return null;
     if (!silent) notify(`Đang lưu "${safeName}" lên Google Drive...`);
     const uploaded = file.size > MULTIPART_MAX_BYTES
       ? await uploadResumable(metadata, file, mimeType, existing?.id)
       : await uploadMultipart(metadata, file, mimeType, existing?.id);
-    if (token !== state.accessToken) return null;
+    if (token !== state.sessionId) return null;
     if (existing) safeStorageRemove(localStorage, 'td_drive_txt_' + existing.id);
     if (!silent) notify(`Đã lưu "${safeName}" lên Google Drive.`);
     return uploaded;
@@ -637,10 +596,14 @@
   // Bind automatic saving to the session that started reading this file.
   // A failed parse must never replace a usable text backup.
   function onSuccessfulLoad(file) {
-    const token = state.accessToken;
-    const enabled = state.autoSync && isConnected();
-    return documentId => {
-      if (enabled && token === state.accessToken) return uploadFileIfEnabled(file, documentId);
+    const token = state.sessionId;
+    const enabled = state.autoSync && Boolean(state.csrf);
+    return async documentId => {
+      if (enabled && token === state.sessionId) {
+        checkExpiry();
+        if (state.pending) await state.pending;
+        if (token === state.sessionId && isConnected()) return uploadFileIfEnabled(file, documentId);
+      }
       originals.set(documentId, file);
       renderStatusUI();
     };
@@ -648,7 +611,7 @@
 
   async function listLibraryFiles() {
     const q = `'me' in owners and appProperties has { key='tdApp' and value='the-deceiver' } and appProperties has { key='tdKind' and value='story-file' } and trashed = false`;
-    const token = state.accessToken;
+    const token = state.sessionId;
     const files = [];
     const start = revision;
     let page = '';
@@ -658,7 +621,7 @@
       const resp = await driveFetch(DRIVE_API_BASE + '/files?' + params);
       if (!resp.ok) throw new Error(await extractDriveError(resp, 'Không đọc được danh sách trên Drive.'));
       const data = await resp.json();
-      if (token !== state.accessToken) return [];
+      if (token !== state.sessionId) return [];
       files.push(...(data.files || []));
       page = data.nextPageToken;
     } while (page);
@@ -670,13 +633,13 @@
   }
 
   async function checkLibrary() {
-    const token = state.accessToken;
+    const token = state.sessionId;
     library = 'loading';
     renderStatusUI();
     try {
       await listLibraryFiles();
     } catch (err) {
-      if (token !== state.accessToken) return;
+      if (token !== state.sessionId) return;
       library = 'error';
       renderStatusUI();
       notify(err.message);
@@ -685,14 +648,14 @@
 
   async function downloadFileToReader(meta) {
     if (!meta || !meta.id) return;
-    const token = state.accessToken;
+    const token = state.sessionId;
     setModalStatus(`Đang tải "${meta.name}" từ Google Drive...`);
     const resp = await driveFetch(`${DRIVE_API_BASE}/files/${encodeURIComponent(meta.id)}?alt=media`);
     if (!resp.ok) {
       throw new Error(await extractDriveError(resp, `Không tải được file từ Drive (HTTP ${resp.status})`));
     }
     const blob = await resp.blob();
-    if (token !== state.accessToken) return;
+    if (token !== state.sessionId) return;
     const ext = meta.appProperties?.tdFileType || getFileExt(meta.name) || 'txt';
     const mimeType = meta.mimeType && meta.mimeType !== 'application/octet-stream'
       ? meta.mimeType
@@ -706,12 +669,12 @@
     let documentId;
     try {
       documentId = await window.processDocumentFile(file, { skipDriveUpload: true });
-      if (!documentId || token !== state.accessToken) return;
+      if (!documentId || token !== state.sessionId) return;
       if (ext === 'txt' && !meta.appProperties?.tdContentId) {
         safeStorageSet(localStorage, 'td_drive_txt_' + meta.id, documentId);
       }
     } finally {
-      if (!documentId || token !== state.accessToken) window.hidePortalUploadProgress?.();
+      if (!documentId || token !== state.sessionId) window.hidePortalUploadProgress?.();
     }
     if (typeof window.updatePortalUploadProgress === 'function') {
       window.updatePortalUploadProgress(100, 'Đã nạp truyện từ Google Drive!');
@@ -873,7 +836,7 @@
   async function refreshModalFiles() {
     checkExpiry();
     if (!isConnected()) {
-      setModalStatus('Chưa kết nối Google Drive. Bấm "Kết nối Drive" để tiếp tục.', true);
+      setModalStatus('Đăng nhập Google và cho phép truy cập Drive để tiếp tục.', true);
       state.files = [];
       await renderModalList();
       return;
@@ -924,11 +887,18 @@
     card.classList.toggle('is-connected', connected);
     document.getElementById('gdrive-status-badge').hidden = !connected;
     document.getElementById('gdrive-sync-subtitle').hidden = connected;
-    document.getElementById('gdrive-btn-connect').hidden = connected;
+    const login = document.getElementById('gdrive-btn-connect');
+    login.hidden = connected;
+    login.disabled = Boolean(state.pending);
+    login.textContent = state.pending ? 'Đang kiểm tra…' : state.retry ? 'Thử lại'
+      : state.csrf ? 'Cấp quyền Drive' : 'Đăng nhập Google';
+    document.getElementById('gdrive-sync-subtitle').textContent = state.retry
+      ? 'Chưa kiểm tra được phiên Drive.' : state.csrf && !connected && !state.pending
+      ? 'Bạn đã đăng nhập. Hãy cho phép lưu truyện trên Drive nếu muốn sử dụng.'
+      : 'Đăng nhập Google để đồng bộ tiến độ. Khi cấp quyền Drive, truyện mới sẽ được lưu nếu bật tự lưu.';
     const openLibBtn = document.getElementById('gdrive-btn-open-library');
     openLibBtn.hidden = !connected;
     openLibBtn.textContent = state.files.length ? 'Mở Kho Drive (' + state.files.length + ')' : 'Mở Kho Drive';
-    document.getElementById('gdrive-btn-disconnect').hidden = !connected;
     document.getElementById('gdrive-auto-wrap').hidden = !connected;
     document.getElementById('gdrive-auto-checkbox').checked = state.autoSync;
     renderBooks();
@@ -942,28 +912,9 @@
     }
   }
 
-  async function connect() {
-    if (state.busy) return;
-    state.busy = true;
-    const btn = document.getElementById('gdrive-btn-connect');
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = 'Đang kết nối...';
-    }
-    notify('Trên cửa sổ Google, hãy tick chọn quyền Google Drive để lưu & tải lại truyện.');
-    try {
-      await requestAccessToken('consent');
-      notify('Đã kết nối Google Drive.');
-      await checkLibrary();
-    } catch (err) {
-      notify(err.message);
-    } finally {
-      state.busy = false;
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = 'Kết nối Drive';
-      }
-    }
+  function connect() {
+    if (state.retry) return setSession(state.csrf);
+    window.startGoogleLogin?.();
   }
 
   function init() {
@@ -971,7 +922,6 @@
     window.addEventListener('focus', checkExpiry);
     document.addEventListener('visibilitychange', checkExpiry);
     renderStatusUI();
-    if (isConnected()) checkLibrary();
     document.getElementById('gdrive-save-all')?.addEventListener('click', savePending);
     document.getElementById('gdrive-later')?.addEventListener('click', () => {
       deferred = true;
@@ -991,10 +941,6 @@
     document.getElementById('gdrive-btn-pick-local')?.addEventListener('click', () => {
       closeModal();
       document.getElementById('portal-file-input')?.click();
-    });
-    document.getElementById('gdrive-btn-disconnect')?.addEventListener('click', () => {
-      clearSession();
-      notify('Đã ngắt kết nối Google Drive.');
     });
     document.getElementById('gdrive-auto-checkbox')?.addEventListener('change', (e) => {
       state.autoSync = Boolean(e.target.checked);
@@ -1031,9 +977,8 @@
     init,
     setBooks,
     forgetBook,
-    setClientId,
+    setSession,
     connect,
-    disconnect: clearSession,
     clearSession,
     isConnected,
     isAutoSyncEnabled: () => state.autoSync,
