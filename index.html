@@ -9,7 +9,7 @@
     />
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
-    <script src="version-check.js?v=20261227-gdrive-sync-1" data-app-version="20261227-gdrive-sync-1"></script>
+    <script src="version-check.js?v=20261228-drive-sync-1" data-app-version="20261228-drive-sync-1"></script>
     <script>
       (function() {
         try {
@@ -68,7 +68,7 @@
     <meta property="og:site_name" content="The Deceiver" />
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" id="app-favicon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22bg%22%20x1%3D%220%25%22%20y1%3D%220%25%22%20x2%3D%22100%25%22%20y2%3D%22100%25%22%3E%3Cstop%20offset%3D%220%25%22%20stop-color%3D%22%230ea5e9%22/%3E%3Cstop%20offset%3D%22100%25%22%20stop-color%3D%22%231d4ed8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2248%22%20height%3D%2248%22%20rx%3D%2212%22%20fill%3D%22url%28%23bg%29%22/%3E%3Cpath%20d%3D%22M11%2014c4.5-2.5%209.5-2.5%2013%201v20c-3.5-3-8.5-3-13-.5V14z%22%20fill%3D%22%23ffffff%22%20opacity%3D%220.9%22/%3E%3Cpath%20d%3D%22M37%2014c-4.5-2.5-9.5-2.5-13%201v20c3.5-3%208.5-3%2013-.5V14z%22%20fill%3D%22%23ffffff%22/%3E%3Cpath%20d%3D%22M24%2015v20%22%20stroke%3D%22%230284c7%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22/%3E%3C/svg%3E" />
-    <link rel="stylesheet" href="style.css?v=20261227-gdrive-sync-1" />
+    <link rel="stylesheet" href="style.css?v=20261228-drive-sync-1" />
   </head>
   <body class="theme-googlesheets">
     <div class="theme-header-container gsheet-only">
@@ -1665,30 +1665,55 @@
 
             <!-- Optional Personal Google Drive Sync (scope: drive.file) -->
             <section class="gdrive-sync-card" id="gdrive-sync-card" aria-labelledby="gdrive-sync-heading">
-              <div class="gdrive-sync-left">
-                <div class="gdrive-sync-icon-box" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 3l8.5 14.5H15L6.5 3H12z"></path>
-                    <path d="M6.5 3L2 11l4.5 6.5L11 9.5 6.5 3z"></path>
-                    <path d="M6.5 17.5L9 21h11l2-3.5H6.5z"></path>
-                  </svg>
-                </div>
-                <div class="gdrive-sync-text">
-                  <div class="gdrive-kicker-row">
-                    <span class="gdrive-kicker">GOOGLE DRIVE</span>
+              <div class="gdrive-card-top">
+                <div class="gdrive-sync-left">
+                  <div class="gdrive-sync-icon-box" aria-hidden="true">
+                    <svg width="25" height="23" viewBox="0 0 54 48">
+                      <path fill="#00832d" d="M18 0h18l-9 16z"/>
+                      <path fill="#00ac47" d="M18 0l9 16-9 16H0z"/>
+                      <path fill="#ffba00" d="M36 0l18 32H36l-9-16z"/>
+                      <path fill="#2684fc" d="M18 32h18l9 16H9z"/>
+                      <path fill="#0066da" d="M0 32h18L9 48z"/>
+                      <path fill="#ea4335" d="M36 32h18l-9 16z"/>
+                    </svg>
+                  </div>
+                  <div class="gdrive-sync-text">
+                    <div class="gdrive-kicker-row">
+                      <h3 id="gdrive-sync-heading">Google Drive</h3>
+                      <button type="button" id="gdrive-btn-help" aria-label="Hướng dẫn lưu truyện" title="Hướng dẫn lưu truyện" aria-expanded="false" aria-controls="gdrive-inline-guide">ⓘ</button>
+                      <span class="gdrive-kicker" id="gdrive-status-badge" hidden>Đã kết nối</span>
+                    </div>
+                    <p id="gdrive-sync-subtitle">Lưu truyện để mở trên thiết bị khác (tùy chọn).</p>
                     <label class="gdrive-auto-wrap" id="gdrive-auto-wrap" hidden>
-                      <input type="checkbox" id="gdrive-auto-checkbox" checked />
-                      <span>Tự lưu khi nạp</span>
+                      <input type="checkbox" role="switch" id="gdrive-auto-checkbox" checked />
+                      <span>Tự lưu truyện mới</span>
                     </label>
                   </div>
-                  <h3 id="gdrive-sync-heading">Kho Google Drive cá nhân</h3>
-                  <p id="gdrive-sync-subtitle">Lưu file truyện lên Drive cá nhân để đổi máy vẫn đọc tiếp</p>
+                </div>
+                <div class="gdrive-sync-actions">
+                  <button type="button" class="gdrive-btn gdrive-btn-primary" id="gdrive-btn-connect">Kết nối Drive</button>
+                  <button type="button" class="gdrive-btn gdrive-btn-primary" id="gdrive-btn-open-library" hidden>Mở Kho Drive</button>
+                  <button type="button" class="gdrive-btn gdrive-btn-ghost" id="gdrive-btn-disconnect" hidden>Ngắt kết nối</button>
                 </div>
               </div>
-              <div class="gdrive-sync-actions">
-                <button type="button" class="gdrive-btn gdrive-btn-primary" id="gdrive-btn-connect">Kết nối Drive</button>
-                <button type="button" class="gdrive-btn gdrive-btn-primary" id="gdrive-btn-open-library" hidden>Kho Drive</button>
-                <button type="button" class="gdrive-btn gdrive-btn-ghost" id="gdrive-btn-disconnect" hidden>Ngắt</button>
+              <div id="gdrive-pending" hidden>
+                <span id="gdrive-pending-text" role="status"></span>
+                <button type="button" class="gdrive-btn gdrive-btn-primary" id="gdrive-save-all">Lưu ngay</button>
+                <button type="button" class="gdrive-btn gdrive-btn-ghost" id="gdrive-later">Để sau</button>
+              </div>
+              <div class="gdrive-inline-guide" id="gdrive-inline-guide" hidden>
+                <div class="gdrive-step-item">
+                  <span class="gdrive-step-num">1</span>
+                  <span>Bấm <b>Kết nối Drive</b> → chọn Google và bấm <b>Cho phép</b> (tick ô quyền Drive).</span>
+                </div>
+                <div class="gdrive-step-item">
+                  <span class="gdrive-step-num">2</span>
+                  <span>Chọn <b>Lưu ngay</b> cho truyện đã nạp hoặc lưu từng truyện. Bật <b>Tự lưu truyện mới</b> để lưu file mới vào <b>The Deceiver Library</b>.</span>
+                </div>
+                <div class="gdrive-step-item">
+                  <span class="gdrive-step-num">3</span>
+                  <span>Khi sang máy khác: đăng nhập cùng Google → bấm <b>Mở Kho Drive</b> → chọn <b>Tải về đọc</b>.</span>
+                </div>
               </div>
             </section>
 
@@ -1705,23 +1730,41 @@
                       </svg>
                     </div>
                     <div>
-                      <h3 id="gdrive-modal-title">Kho Google Drive cá nhân</h3>
+                      <h3 id="gdrive-modal-title">Kho truyện trên Google Drive</h3>
                     </div>
                   </div>
                   <button type="button" class="modal-close-btn" id="gdrive-modal-close" aria-label="Đóng hộp thoại">✕</button>
                 </div>
                 <div class="online-story-modal-body gdrive-modal-body">
-                  <div class="gdrive-modal-toolbar">
-                    <button type="button" class="gdrive-btn gdrive-btn-primary" id="gdrive-btn-backup-current">Sao lưu truyện đang mở (.txt)</button>
-                    <button type="button" class="gdrive-btn gdrive-btn-ghost" id="gdrive-btn-refresh">Làm mới</button>
+                  <div class="gdrive-guide-strip">
+                    <div class="gdrive-guide-step">
+                      <span class="gdrive-step-num">1</span>
+                      <div><b>Máy hiện tại</b><span>Bật tự lưu hoặc lưu từng truyện trong danh sách.</span></div>
+                    </div>
+                    <div class="gdrive-guide-step">
+                      <span class="gdrive-step-num">2</span>
+                      <div><b>Đổi máy khác</b><span>Mở web &amp; kết nối cùng tài khoản Google.</span></div>
+                    </div>
+                    <div class="gdrive-guide-step">
+                      <span class="gdrive-step-num">3</span>
+                      <div><b>Đọc tiếp ngay</b><span>Bấm <b>Tải về đọc</b> để lưu về máy mới.</span></div>
+                    </div>
                   </div>
+
+                  <div class="gdrive-modal-toolbar">
+                    <button type="button" class="gdrive-btn gdrive-btn-primary" id="gdrive-btn-backup-current">Lưu truyện đang mở</button>
+                    <button type="button" class="gdrive-btn gdrive-btn-ghost" id="gdrive-btn-refresh">Làm mới danh sách</button>
+                  </div>
+
                   <p class="gdrive-modal-status" id="gdrive-modal-status" role="status" aria-live="polite"></p>
                   <div class="gdrive-file-list" id="gdrive-file-list" hidden></div>
                   <div class="gdrive-empty" id="gdrive-empty" hidden>
-                    Chưa có file nào trong thư mục <b>The Deceiver Library</b> trên Drive của bạn. Hãy nạp file trực tiếp trên web khi đã kết nối Drive để tự động sao lưu.
+                    <p>Chưa có truyện nào được lưu trong thư mục <b>The Deceiver Library</b>.</p>
+                    <p class="gdrive-empty-sub">Lưu truyện đã nạp hoặc bật tự lưu trước khi chọn file mới.</p>
+                    <button type="button" class="gdrive-btn gdrive-btn-primary" id="gdrive-btn-pick-local">Chọn file truyện từ máy</button>
                   </div>
                   <p class="gdrive-modal-note">
-                    Chỉ truy cập file do chính The Deceiver tạo trên Google Drive cá nhân của bạn (quyền <code>drive.file</code>). Khi đổi máy, bấm <b>Tải về đọc</b> để lưu vào máy và đọc mượt ngay.
+                    An toàn &amp; riêng tư: file nằm trực tiếp trên Drive cá nhân của bạn (chỉ truy cập file do web tạo). Web không lưu nội dung sách lên máy chủ.
                   </p>
                 </div>
               </div>
@@ -2072,9 +2115,9 @@
     <!-- Toast Notification for Seamless Page Navigation -->
     <div id="page-flip-toast" class="page-flip-toast"></div>
 
-    <script src="google-drive-sync.js?v=20261227-gdrive-sync-1" defer></script>
-    <script src="app.js?v=20261227-gdrive-sync-1" defer></script>
-    <script src="affiliate-banners.js?v=20261227-gdrive-sync-1" defer></script>
+    <script src="google-drive-sync.js?v=20261228-drive-sync-1" defer></script>
+    <script src="app.js?v=20261228-drive-sync-1" defer></script>
+    <script src="affiliate-banners.js?v=20261228-drive-sync-1" defer></script>
   </body>
 </html>
 

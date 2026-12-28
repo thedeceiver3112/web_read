@@ -1254,6 +1254,7 @@ async function readDocumentCacheById(documentId) {
 }
 
 async function deleteDocumentCache(documentId) {
+  window.GoogleDriveSync?.forgetBook?.(documentId);
   const database = await openDocumentCacheDatabase();
   try {
     await new Promise((resolve, reject) => {
@@ -5629,14 +5630,16 @@ async function loadPastedStory(rawText, customTitle = '') {
     showPortalUploadProgress(`Đang nạp: ${file.name}`, 'Đang tạo mã định danh và tách đoạn...', 25);
   }
 
+  const saveToDrive = window.GoogleDriveSync?.onSuccessfulLoad?.(file);
   const documentId = await createDocumentFingerprint(file);
-  await processTextFile(file, documentId);
+  const loadedToken = await processTextFile(file, documentId);
 
-  if (state.documentId !== documentId || state.isPdfProcessing || state.allChunks.length === 0) {
+  if (loadedToken !== state.pdfLoadToken || state.documentId !== documentId || state.isPdfProcessing || state.allChunks.length === 0) {
     if (isPortalVisible) hidePortalUploadProgress();
     throw new Error('Không thể xử lý nội dung vừa dán thành tài liệu đọc.');
   }
 
+  saveToDrive?.(documentId);
   await persistDocumentCache().catch(() => {});
   syncUniversalNavbar();
   await updatePortalUploadUI();
@@ -5808,12 +5811,6 @@ function ensurePasteStoryModal() {
     try {
       const loadedName = await loadPastedStory(rawText, customTitle);
       if (loadedName) {
-        if (window.GoogleDriveSync?.isConnected?.() && window.GoogleDriveSync?.isAutoSyncEnabled?.()) {
-          const safeTitle = String(loadedName).replace(/[\\/:*?"<>|]+/g, '_').trim() || `Truyen_dan_${Date.now()}`;
-          const fileName = safeTitle.toLowerCase().endsWith('.txt') ? safeTitle : `${safeTitle}.txt`;
-          const textFile = new File([rawText], fileName, { type: 'text/plain;charset=utf-8' });
-          window.GoogleDriveSync.uploadFileIfEnabled(textFile, getCurrentDocumentId());
-        }
         if (titleInput) titleInput.value = '';
         if (textarea) textarea.value = '';
         updatePasteStoryStats();
@@ -6732,7 +6729,10 @@ async function updatePortalUploadUI() {
   const container = document.getElementById('portal-upload-content');
   if (!container) return;
 
-  if (records.length === 0 && !hasLoadedDocument()) {
+  const onlinePicker = document.getElementById('online-story-picker');
+  if (onlinePicker) onlinePicker.hidden = hasDoc;
+  if (!hasDoc) {
+    window.GoogleDriveSync?.setBooks?.([]);
     container.innerHTML = `
       <div class="duo-upload-badge-tag" id="portal-upload-badge">
         <span class="badge-icon" id="portal-upload-badge-icon">
@@ -6790,6 +6790,9 @@ async function updatePortalUploadUI() {
     if (displayList.length === 0 && hasLoadedDocument()) {
       displayList = [{
         documentId: currentDocId || 'temp-doc',
+        rawText: state.rawText,
+        fileType: state.documentFileType,
+        processingComplete: !state.isPdfProcessing,
         documentName: state.pdfFileName || 'Tài liệu đã nạp',
         totalPages: state.totalPages || 1,
         chunks: state.allChunks || [],
@@ -6870,6 +6873,7 @@ async function updatePortalUploadUI() {
       <span id="portal-pdf-filename" style="display: none">${escapeHtml(state.pdfFileName || '')}</span>
     `;
 
+    window.GoogleDriveSync?.setBooks?.(displayList);
     container.querySelectorAll('.portal-book-item').forEach(item => {
       item.addEventListener('click', async (e) => {
         if (e.target.closest('.portal-book-delete-btn')) return;
@@ -9315,6 +9319,9 @@ function prepareDocumentLoad(file, documentId = '') {
   cancelDocumentLoad(false);
   previousDocumentSnapshot = {
     pdfDoc: state.pdfDoc,
+    previousPdfFile: lastUploadedPdfFile,
+    documentCreatedAt: state.documentCreatedAt,
+    socialFeedMeta: state.socialFeedMeta,
     pdfFileName: state.pdfFileName,
     documentId: state.documentId,
     documentFileSize: state.documentFileSize,
@@ -9407,21 +9414,23 @@ async function processDocumentFile(file, options = {}) {
 
   if (file.size > LARGE_FILE_WARNING_SIZE && !window.confirm(`File ${(file.size / 1048576).toFixed(1)} MB có thể cần nhiều RAM và thời gian xử lý. Tiếp tục mở?`)) return;
 
+  const saveToDrive = options?.skipDriveUpload ? null : window.GoogleDriveSync?.onSuccessfulLoad?.(file);
   const documentId = await createDocumentFingerprint(file);
-  if (!options?.skipDriveUpload && window.GoogleDriveSync?.uploadFileIfEnabled) {
-    window.GoogleDriveSync.uploadFileIfEnabled(file, documentId);
-  }
   const extension = getDocumentExtension(file);
-  if (extension === 'pdf') return processPdfFile(file, documentId);
-  if (extension === 'txt') return processTextFile(file, documentId);
-  if (extension === 'html' || extension === 'htm') return processHtmlFile(file, documentId);
-  return processEpubFile(file, documentId);
+  const parse = extension === 'pdf' ? processPdfFile
+    : extension === 'txt' ? processTextFile
+    : extension === 'html' || extension === 'htm' ? processHtmlFile : processEpubFile;
+  const loadedToken = await parse(file, documentId);
+  if (loadedToken !== state.pdfLoadToken || state.documentId !== documentId || !hasLoadedDocument()) return null;
+  saveToDrive?.(documentId);
+  return documentId;
 }
 
 window.getActiveDocumentForDrive = function getActiveDocumentForDrive() {
   if (!hasLoadedDocument()) return null;
   const rawText = state.rawText || (Array.isArray(state.allChunks) ? state.allChunks.map(c => c.text).join('\n') : '');
   return {
+    processingComplete: !state.isPdfProcessing,
     documentId: getCurrentDocumentId(),
     documentName: state.pdfFileName || 'Truyen_da_nap',
     fileType: state.documentFileType || 'txt',
@@ -9503,7 +9512,9 @@ function cancelDocumentLoad(notify = true) {
   activePdfLoadingTask = null;
   if (wasProcessing && state.pdfDoc && typeof state.pdfDoc.destroy === 'function') state.pdfDoc.destroy().catch(() => {});
   if (wasProcessing && previousDocumentSnapshot) {
-    Object.assign(state, previousDocumentSnapshot);
+    const { previousPdfFile, ...snapshot } = previousDocumentSnapshot;
+    lastUploadedPdfFile = previousPdfFile;
+    Object.assign(state, snapshot);
     previousDocumentSnapshot = null;
     if (state.allChunks.length) renderContinuousView(true, state.currentGlobalIndex);
     syncUniversalNavbar();
@@ -9562,9 +9573,10 @@ async function processTextFile(file, documentId = '') {
     if (loadToken !== state.pdfLoadToken) return;
     updateLoadingProgress(90, 'Đang dựng nội dung lên giao diện...');
     finishTextDocument(chunks, 'TXT');
+    return loadToken;
   } catch (error) {
     if (loadToken !== state.pdfLoadToken) return;
-    state.isPdfProcessing = false;
+    cancelDocumentLoad(false);
     console.error('TXT parsing error:', error);
     showReaderError('Không thể đọc file TXT', 'Tệp không thể giải mã hoặc xử lý thành nội dung đọc.', error, 'Đọc và chia văn bản', file);
   } finally {
@@ -9629,9 +9641,10 @@ async function processHtmlFile(file, documentId = '') {
     state.documentToc = toc;
     persistDocumentCache().catch(() => {});
     showBanner(`Đã nạp thành công HTML: <b>${state.totalPages}</b> phần đọc, <b>${toc.length}</b> mục lục.`);
+    return loadToken;
   } catch (error) {
     if (loadToken !== state.pdfLoadToken) return;
-    state.isPdfProcessing = false;
+    cancelDocumentLoad(false);
     console.error('HTML parsing error:', error);
     showReaderError(
       'Không thể đọc file HTML',
@@ -10049,9 +10062,10 @@ async function processEpubFile(file, documentId = '') {
     const imgCount = Object.keys(state.documentImages || {}).length;
     const imgSummary = imgCount > 0 ? ` (kèm <b>${imgCount}</b> hình ảnh minh họa)` : '';
     showBanner(`Đã nạp thành công EPUB: <b>${totalPages}</b> phần đọc từ ${spinePaths.length} chương${imgSummary} trong <b>${elapsedSeconds} giây</b>.`);
+    return loadToken;
   } catch (error) {
     if (loadToken !== state.pdfLoadToken) return;
-    state.isPdfProcessing = false;
+    cancelDocumentLoad(false);
     console.error('EPUB parsing error:', error);
     showReaderError('Không thể đọc file EPUB', 'EPUB bị lỗi cấu trúc, quá giới hạn hoặc chứa chương không thể giải mã.', error, currentStage, file);
   } finally {
@@ -10515,7 +10529,7 @@ async function processPdfFile(file, documentId = '') {
           }
           commitDocumentLoad();
           hideLoading();
-          return;
+          return loadToken;
         }
       }
     } catch (err) {
@@ -10556,6 +10570,7 @@ async function processPdfFile(file, documentId = '') {
 
     initProgressiveStory(initialPages, state.totalPages);
     const clientToc = await outlinePromise;
+    if (loadToken !== state.pdfLoadToken) return;
     if (clientToc && clientToc.length > 0) {
       state.documentToc = clientToc.map(item => ({
         ...item,
@@ -10590,9 +10605,10 @@ async function processPdfFile(file, documentId = '') {
       showBanner(`Đã nạp thành công toàn bộ <b>${state.totalPages}</b> trang sách${imgSummary}!`);
       hideLoading();
     }
+    return loadToken;
   } catch (err) {
     if (loadToken !== state.pdfLoadToken) return;
-    state.isPdfProcessing = false;
+    cancelDocumentLoad(false);
     console.error('PDF parsing error:', err);
     showReaderError('Không thể đọc file PDF', 'PDF có thể bị khóa, hỏng cấu trúc hoặc không chứa lớp văn bản.', err, 'Trích xuất văn bản PDF', file);
   } finally {
