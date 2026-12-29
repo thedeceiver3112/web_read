@@ -20,6 +20,9 @@ from http import HTTPStatus
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.request import Request, urlopen
+from contextlib import closing
+import affiliate_store as banners
+import usage_analytics
 
 
 SESSION_COOKIE = "sr_session"
@@ -36,8 +39,11 @@ class ApiResponse:
     status: int
     payload: dict[str, Any] | None = None
     headers: list[tuple[str, str]] | None = None
+    binary: bytes | None = None
 
     def body(self) -> bytes:
+        if self.binary is not None:
+            return self.binary
         if self.payload is None:
             return b""
         return json.dumps(self.payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -191,6 +197,34 @@ def _parse_json(body: bytes) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("JSON phải là một object")
     return value
+
+
+def body_limit(path):
+    return banners.LIMIT + 65536 if path == "/api/admin/affiliate/image" else MAX_JSON_BODY
+
+
+def _admin(method, path, query, config, session, headers, body):
+    emails = re.split(r"[,;\s]+", _env("ANALYTICS_ADMIN_EMAILS").lower())
+    email = session["email"].strip().lower()
+    if not email or email not in emails:
+        return _json_response(403, {"error": "Tài khoản này không có quyền quản trị"})
+    if method == "GET" and path == "/api/admin/analytics":
+        days = int(parse_qs(query).get("range", ["30"])[0])
+        if days not in (7, 30, 90):
+            raise ValueError("Khoảng thời gian chỉ hỗ trợ 7, 30 hoặc 90 ngày")
+        with closing(_db_connection(config)) as connection:
+            return _json_response(200, usage_analytics.summary(connection, days))
+    if method in ("POST", "PUT") and not _require_csrf(headers, session):
+        return _json_response(403, {"error": "CSRF token không hợp lệ"})
+    if path == "/api/admin/affiliate/image" and method == "POST":
+        url = banners.upload(headers.get("content-type", ""), body)
+        return _json_response(201, {"ok": True, "url": url})
+    if path == "/api/admin/affiliate/banners" and method in ("GET", "PUT"):
+        data = banners.load() if method == "GET" else banners.save(_parse_json(body), email)
+        if data is None:
+            return _json_response(409, {"error": "Dữ liệu đã được sửa ở tab khác. Hãy tải lại trang."})
+        return _json_response(200, {"ok": True, "slots": banners.SLOTS, **data})
+    return _json_response(404, {"error": "API không tồn tại"})
 
 
 def _google_token(config, grant):
@@ -484,6 +518,21 @@ def handle_api_request(method: str, raw_path: str, headers: dict[str, str], body
     secure_cookie = headers.get("x-forwarded-proto", "https").split(",")[0].strip() == "https"
 
     try:
+        if len(body) > body_limit(path):
+            return _json_response(413, {"error": "Dữ liệu vượt giới hạn"})
+        if path.startswith("/api/affiliate/") and method in ("GET", "HEAD"):
+            if path == "/api/affiliate/banners":
+                return _json_response(200, {"banners": banners.public()}, [("Cache-Control", "public, max-age=60")])
+            match = banners.IMAGE.fullmatch(path)
+            if match:
+                file = banners.directory() / "affiliate-images" / match[1]
+                if file.is_file() and not file.is_symlink():
+                    mime = "image/" + ("jpeg" if match[2] == "jpg" else match[2])
+                    return ApiResponse(200, None, [("Content-Type", mime),
+                        ("Cache-Control", "public, max-age=31536000, immutable"),
+                        ("Content-Security-Policy", "default-src 'none'; sandbox"),
+                        ("Cross-Origin-Resource-Policy", "same-origin")], file.read_bytes())
+            return _json_response(404, {"error": "Không tìm thấy ảnh"})
         if path == "/api/auth/status" and method == "GET":
             if not config["enabled"]:
                 return _json_response(200, {"enabled": False, "authenticated": False})
@@ -551,8 +600,15 @@ def handle_api_request(method: str, raw_path: str, headers: dict[str, str], body
             ])
 
         session = _session_user(config, headers)
+        if path == "/api/analytics/event" and method == "POST":
+            payload = _parse_json(body)
+            with closing(_db_connection(config)) as connection:
+                inserted = usage_analytics.record(connection, config["app_secret"], payload, session and session["id"])
+            return _json_response(202, {"ok": True, "recorded": inserted})
         if not session:
             return _json_response(401, {"error": "Chưa đăng nhập"})
+        if path.startswith("/api/admin/"):
+            return _admin(method, path, parsed.query, config, session, headers, body)
 
         if path == DRIVE_PATH and method == "POST":
             if not _require_csrf(headers, session):

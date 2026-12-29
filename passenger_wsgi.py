@@ -1,17 +1,23 @@
 import json
-import mimetypes
 import os
-import posixpath
 import re
-from urllib.parse import unquote
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+PRIVATE_CONFIG = Path.home() / ".web_read_python.json"
+if PRIVATE_CONFIG.is_file():
+    for key, value in json.loads(PRIVATE_CONFIG.read_text(encoding="utf-8")).items():
+        os.environ[key] = str(value)
 
 from document_processing import extract_pdf_payload
-from hybrid_sync import handle_api_request, status_line
+from hybrid_sync import handle_api_request, status_line, body_limit, sync_config
 from online_story_proxy import handle_online_story_proxy, proxy_configured
 
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 MAX_UPLOAD_SIZE = 200 * 1024 * 1024
+PDF_ENABLED = os.environ.get("PDF_EXTRACTION_ENABLED", "1") == "1"
 
 
 def normalized_request_path(environ):
@@ -20,7 +26,7 @@ def normalized_request_path(environ):
 
     # When Passenger is mounted at /api, WSGI strips that prefix from
     # PATH_INFO and exposes it through SCRIPT_NAME instead.
-    if script_name == "/api" and not request_path.startswith("/api/"):
+    if (script_name == "/api" or environ.get("REQUEST_URI", "").startswith("/api/")) and not request_path.startswith("/api/"):
         return "/api" + (request_path if request_path.startswith("/") else "/" + request_path)
 
     return request_path
@@ -71,7 +77,7 @@ def json_response(start_response, payload, status="200 OK"):
         [
             ("Content-Type", "application/json; charset=utf-8"),
             ("Content-Length", str(len(data))),
-            ("Access-Control-Allow-Origin", "*"),
+            ("Cache-Control", "no-store"),
         ],
     )
     return [data]
@@ -83,38 +89,6 @@ def extract_pdf(environ, start_response):
         return json_response(start_response, {"success": False, "error": "No PDF data provided"}, "400 Bad Request")
 
     return json_response(start_response, extract_pdf_payload(pdf_data, filename))
-
-def static_response(environ, start_response):
-    raw_path = unquote(environ.get("PATH_INFO") or "/")
-    if raw_path == "/":
-        raw_path = "/index.html"
-
-    normalized = posixpath.normpath(raw_path.lstrip("/"))
-    file_path = os.path.abspath(os.path.join(BASE_DIR, normalized))
-
-    if os.path.commonpath([BASE_DIR, file_path]) != BASE_DIR or not os.path.isfile(file_path):
-        start_response("404 Not Found", [("Content-Type", "text/plain; charset=utf-8")])
-        return [b"Not found"]
-
-    content_type = mimetypes.guess_type(file_path)[0] or "application/octet-stream"
-    with open(file_path, "rb") as handle:
-        data = handle.read()
-
-    start_response(
-        "200 OK",
-        [
-            ("Content-Type", content_type),
-            ("Content-Length", str(len(data))),
-            ("X-Content-Type-Options", "nosniff"),
-            ("Referrer-Policy", "same-origin"),
-            ("X-Frame-Options", "SAMEORIGIN"),
-            ("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
-            if file_path.lower().endswith((".html", ".js", ".css")) or normalized == "version.json"
-            else ("Cache-Control", "public, max-age=86400"),
-        ],
-    )
-    return [data]
-
 
 def application(environ, start_response):
     request_method = environ.get("REQUEST_METHOD", "GET").upper()
@@ -130,7 +104,11 @@ def application(environ, start_response):
         request_headers["content-type"] = environ["CONTENT_TYPE"]
     api_body = b""
     if request_method in {"POST", "PUT", "PATCH"} and request_path != "/api/extract-pdf":
-        api_body = environ["wsgi.input"].read(int(environ.get("CONTENT_LENGTH") or 0))
+        size = environ.get("CONTENT_LENGTH") or "0"
+        if not size.isdecimal() or len(size) > 10 or int(size) > body_limit(request_path):
+            return json_response(start_response, {"error": "Dữ liệu vượt giới hạn"}, "413 Payload Too Large")
+        if int(size):
+            api_body = environ["wsgi.input"].read(int(size))
     api_response = handle_online_story_proxy(
         request_method,
         raw_path,
@@ -145,20 +123,24 @@ def application(environ, start_response):
         response_headers.extend([
             ("X-Content-Type-Options", "nosniff"),
             ("Referrer-Policy", "same-origin"),
-            ("Cache-Control", "no-store"),
         ])
+        if not any(k.lower() == "cache-control" for k, _ in response_headers):
+            response_headers.append(("Cache-Control", "no-store"))
         start_response(status_line(api_response.status), response_headers)
-        return [data]
+        return [] if request_method == "HEAD" else [data]
 
     if request_method == "GET" and request_path == "/api/health":
         return json_response(start_response, {
             "ok": True,
-            "pdfExtraction": True,
-            "hybridSync": True,
+            "runtime": "python",
+            "pdfExtraction": PDF_ENABLED,
+            "hybridSync": sync_config()["enabled"],
             "onlineStoryProxy": proxy_configured(),
         })
 
     if request_method == "POST" and request_path == "/api/extract-pdf":
+        if not PDF_ENABLED:
+            return json_response(start_response, {"success": False}, "404 Not Found")
         try:
             return extract_pdf(environ, start_response)
         except ValueError as exc:
@@ -167,8 +149,5 @@ def application(environ, start_response):
         except Exception as exc:
             return json_response(start_response, {"success": False, "error": str(exc)}, "500 Internal Server Error")
 
-    if request_method in {"GET", "HEAD"}:
-        return static_response(environ, start_response)
-
-    start_response("405 Method Not Allowed", [("Content-Type", "text/plain; charset=utf-8")])
-    return [b"Method not allowed"]
+    # Passenger serves the API only. Never serve files from the repository.
+    return json_response(start_response, {"error": "API không tồn tại"}, "404 Not Found")

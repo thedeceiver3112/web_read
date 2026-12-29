@@ -560,6 +560,10 @@ function handle_online_story_proxy(array $config, string $path, string $method):
         json_response(400, ['success' => false, 'error' => 'Trang danh sách chương không hợp lệ.']);
     }
     $params['source'] = $params['source'] === '' ? 'all' : $params['source'];
+    // The picker omits page when opening a book. Use the same cache key as page=1.
+    if ($action === 'story' && $params['source'] === 'xtruyen' && $params['page'] === '') {
+        $params['page'] = '1';
+    }
     if (!in_array($params['source'], ['all', 's1', 's2', 'hh3d', 'truyenfull', 'xtruyen'], true)) {
         json_response(400, ['success' => false, 'error' => 'Nguồn truyện không hợp lệ.']);
     }

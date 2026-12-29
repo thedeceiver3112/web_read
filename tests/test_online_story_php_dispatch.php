@@ -55,4 +55,32 @@ try {
 }
 $result = online_story_fetch([], 'search', ['q' => 'book', 'source' => 'xtruyen'], 'https://truyenfull.live');
 check($backupCalls === 7 && $result['data'][0]['source'] === 'xtruyen');
+
+// Exercise the HTTP parameter normalization before the cache and provider.
+if (!preg_match('~function handle_online_story_proxy\(.*?\r?\n\}\r?\n~s', $source, $match)) {
+    throw new RuntimeException('HTTP handler not found');
+}
+eval($match[0]);
+function online_story_rate_allowed(): bool { return true; }
+function online_story_identifier_valid(string $value): bool { return true; }
+function online_story_cache_get(string $action, array $params): array { return $params; }
+function json_response(int $status, array $payload): never {
+    global $response;
+    $response = [$status, $payload];
+    throw new LogicException('response');
+}
+foreach ([null, '', '1', '2', '0', '2abc'] as $page) {
+    $_GET = ['story' => 'kinh-tung-luyen-tap-sinh', 'source' => 'xtruyen'];
+    if ($page !== null) $_GET['page'] = $page;
+    try {
+        handle_online_story_proxy([], '/api/online-story/story', 'GET');
+    } catch (LogicException $e) {
+        check($e->getMessage() === 'response');
+    }
+    if ($page === '0' || $page === '2abc') {
+        check($response[0] === 400);
+    } else {
+        check($response === [200, ['story' => $_GET['story'], 'source' => 'xtruyen', 'page' => $page ?: '1']]);
+    }
+}
 echo "PASS: PHP primary/backup dispatch, no network or database\n";

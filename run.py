@@ -15,7 +15,7 @@ LOCAL_MOCK_CSRF = "local-dev-csrf"
 import importlib
 import document_processing
 from document_processing import extract_pdf_payload
-from hybrid_sync import handle_api_request
+from hybrid_sync import handle_api_request, body_limit
 from online_story_proxy import handle_online_story_proxy, proxy_configured
 
 
@@ -61,12 +61,17 @@ class StealthHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
             # navigation, or cache revalidation. The connection is already gone.
             self.close_connection = True
 
+    def do_HEAD(self):
+        if not self._handle_hybrid_api():
+            super().do_HEAD()
+
     def do_GET(self):
         if self._handle_hybrid_api():
             return
         if self.path == '/api/health':
             data_bytes = json.dumps({
                 "ok": True,
+                "runtime": "python",
                 "pdfExtraction": True,
                 "hybridSync": True,
                 "onlineStoryProxy": proxy_configured(),
@@ -150,7 +155,11 @@ class StealthHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         if LOCAL_AUTH_MOCK and self._handle_local_auth_mock(path):
             return True
 
-        content_length = int(self.headers.get('Content-Length', 0) or 0)
+        size = self.headers.get('Content-Length') or '0'
+        if not size.isdecimal() or len(size) > 10 or int(size) > body_limit(path):
+            self.send_error(413)
+            return True
+        content_length = int(size)
         body = self.rfile.read(content_length) if content_length else b''
         headers = {key.lower(): value for key, value in self.headers.items()}
         if self.server.server_address[0] in {'127.0.0.1', 'localhost'} or self.headers.get('Host', '').startswith(('localhost', '127.0.0.1')):
@@ -170,7 +179,8 @@ class StealthHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         for name, value in response.headers or []:
             self.send_header(name, value)
         self.send_header('Content-Length', str(len(data_bytes)))
-        self.send_header('Cache-Control', 'no-store')
+        if not any(k.lower() == 'cache-control' for k, _ in response.headers or []):
+            self.send_header('Cache-Control', 'no-store')
         self.end_headers()
         if self.command != 'HEAD' and data_bytes:
             self.wfile.write(data_bytes)
