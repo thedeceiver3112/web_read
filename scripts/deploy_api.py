@@ -73,15 +73,6 @@ def preflight():
 
 
 MOUNT = API.parent / "webread-wsgi"
-FORWARD = b"""Options -Indexes
-RewriteEngine On
-RewriteRule \\.php(?:/|$) - [F,NC,L]
-RewriteCond %{HTTP:Authorization} ^(.+)$
-RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
-RewriteRule ^(.*)$ /webread-wsgi/$1 [PT,L]
-"""
-
-
 def rollback():
     route = (BACKUP / "php.htaccess").read_bytes()
     if b"RewriteRule ^ index.php" not in route or not (API / "index.php").is_file():
@@ -94,11 +85,11 @@ def rollback():
 
 def verify(prefix="/api"):
     import requests
-    for attempt in range(4):
+    for attempt in range(7):
         try:
             response = requests.get(ORIGIN + prefix + "/health", params={"check": time.time_ns()}, timeout=(4, 8))
             print("Health", response.status_code, response.headers.get("Content-Type"), flush=True)
-            if response.ok and response.json().get("runtime") == "python":
+            if response.ok and response.json().get("runtime") == "python" and response.json().get("hybridSync") and response.json().get("onlineStoryProxy"):
                 for path, key in (("auth/status", "enabled"), ("affiliate/banners", "banners")):
                     data = requests.get(ORIGIN + prefix + "/" + path, timeout=(4, 8)).json()
                     if key not in data:
@@ -152,8 +143,10 @@ except Exception as exc:
         write(MOUNT / ".htaccess", route.encode(), 0o644)
         verify("/webread-wsgi")
         print("Passenger ready, switching /api", flush=True)
-        write(ROUTE, FORWARD, 0o644)
+        direct = route.replace("PassengerBaseURI /webread-wsgi", "PassengerBaseURI /api")
+        write(ROUTE, direct.encode(), 0o644)
         verify()
+        write(MOUNT / ".htaccess", b"Require all denied\n", 0o644)
     except BaseException:
         rollback()
         print("WSGI startup", (app / "startup").read_text()[:40], flush=True)
