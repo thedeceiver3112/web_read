@@ -7,7 +7,7 @@ RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
 # DO NOT REMOVE. CLOUDLINUX PASSENGER CONFIGURATION BEGIN
 PassengerEnabled on
 PassengerAppRoot @ROOT@
-PassengerBaseURI /api
+PassengerBaseURI /webread-wsgi
 PassengerPython @PYTHON@
 PassengerAppType wsgi
 PassengerStartupFile passenger_wsgi.py

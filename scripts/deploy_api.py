@@ -72,38 +72,35 @@ def preflight():
     print("Python dependencies, WSGI, configuration and read-only checks passed.", flush=True)
 
 
-def probe(route):
-    """Require a working web-server binding before touching the active API."""
-    import requests
-    with tempfile.TemporaryDirectory(prefix="wsgi-", dir=HOME) as app, \
-            tempfile.TemporaryDirectory(prefix="check-", dir=API.parent) as public:
-        root, mount = Path(app), Path(public)
-        mount.chmod(0o755)
-        (root / "passenger_wsgi.py").write_text(
-            "def application(env, start):\n"
-            "    start('200 OK', [('Content-Type', 'text/plain')])\n"
-            "    return [b'wsgi-ready']\n")
-        config = route.replace(str(ROOT), app).replace("PassengerBaseURI /api", "PassengerBaseURI /" + mount.name)
-        for candidate in (config, config[config.index("# DO NOT REMOVE"):].replace("PassengerEnabled on", "")):
-            write(mount / ".htaccess", candidate.encode(), 0o644)
-            r = requests.get(ORIGIN + "/" + mount.name + "/health", params={"check": time.time_ns()}, timeout=10)
-            print("WSGI probe", r.status_code, r.headers.get("Content-Type"), "LiteSpeed" in r.text, flush=True)
-            if r.status_code == 200 and r.content == b"wsgi-ready":
-                if candidate != config:
-                    raise RuntimeError("Only minimal Passenger directives worked")
-                return
-        raise RuntimeError("Passenger mount unavailable, active route unchanged")
+MOUNT = API.parent / "webread-wsgi"
+FORWARD = b"""Options -Indexes
+RewriteEngine On
+RewriteRule \\.php(?:/|$) - [F,NC,L]
+RewriteCond %{HTTP:Authorization} ^(.+)$
+RewriteRule .* - [E=HTTP_AUTHORIZATION:%1]
+RewriteRule ^(.*)$ /webread-wsgi/$1 [PT,L]
+"""
 
 
-def verify():
+def rollback():
+    route = (BACKUP / "php.htaccess").read_bytes()
+    if b"RewriteRule ^ index.php" not in route or not (API / "index.php").is_file():
+        raise RuntimeError("Missing PHP backup")
+    write(ROUTE, route, 0o644)
+    if MOUNT.is_dir():
+        write(MOUNT / ".htaccess", b"Require all denied\n", 0o644)
+    print("Restored PHP route.", flush=True)
+
+
+def verify(prefix="/api"):
     import requests
     for attempt in range(4):
         try:
-            response = requests.get(ORIGIN + "/api/health", params={"check": time.time_ns()}, timeout=(4, 8))
+            response = requests.get(ORIGIN + prefix + "/health", params={"check": time.time_ns()}, timeout=(4, 8))
             print("Health", response.status_code, response.headers.get("Content-Type"), flush=True)
             if response.ok and response.json().get("runtime") == "python":
                 for path, key in (("auth/status", "enabled"), ("affiliate/banners", "banners")):
-                    data = requests.get(ORIGIN + "/api/" + path, timeout=(4, 8)).json()
+                    data = requests.get(ORIGIN + prefix + "/" + path, timeout=(4, 8)).json()
                     if key not in data:
                         raise RuntimeError("Check failed: " + path)
                 return
@@ -132,15 +129,19 @@ def activate():
         write(API / name, (ROOT / "api" / name).read_bytes(), 0o644)
     route = (ROOT / "scripts/passenger.htaccess").read_text().replace("@ROOT@", str(ROOT)).replace(
         "@PYTHON@", str(VENV / "bin/python"))
-    probe(route)
+    if MOUNT.exists() and not (MOUNT / ".htaccess").exists():
+        raise RuntimeError("Unexpected mount directory")
+    MOUNT.mkdir(exist_ok=True)
     (ROOT / "tmp").mkdir(exist_ok=True)
     (ROOT / "tmp/restart.txt").touch()
-    write(ROUTE, route.encode(), 0o644)
     try:
+        write(MOUNT / ".htaccess", route.encode(), 0o644)
+        verify("/webread-wsgi")
+        print("Passenger ready, switching /api", flush=True)
+        write(ROUTE, FORWARD, 0o644)
         verify()
     except BaseException:
-        write(ROUTE, (BACKUP / "php.htaccess").read_bytes(), 0o644)
-        print("Restored PHP route.", flush=True)
+        rollback()
         raise
     print("Python API live.", flush=True)
 

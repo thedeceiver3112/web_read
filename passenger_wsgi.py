@@ -24,6 +24,11 @@ def normalized_request_path(environ):
     request_path = environ.get("PATH_INFO") or "/"
     script_name = (environ.get("SCRIPT_NAME") or "").rstrip("/")
 
+    if request_path.startswith("/webread-wsgi/"):
+        return "/api" + request_path[len("/webread-wsgi"):]
+    if script_name == "/webread-wsgi" or environ.get("REQUEST_URI", "").startswith("/webread-wsgi/"):
+        script_name = "/api"
+
     # When Passenger is mounted at /api, WSGI strips that prefix from
     # PATH_INFO and exposes it through SCRIPT_NAME instead.
     if (script_name == "/api" or environ.get("REQUEST_URI", "").startswith("/api/")) and not request_path.startswith("/api/"):
