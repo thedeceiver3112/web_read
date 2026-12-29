@@ -127,13 +127,27 @@ def activate():
     # Keep the PHP implementation available only for rollback.
     for name in ("index.php", "affiliate.php", "xtruyen.php"):
         write(API / name, (ROOT / "api" / name).read_bytes(), 0o644)
-    route = (ROOT / "scripts/passenger.htaccess").read_text().replace("@ROOT@", str(ROOT)).replace(
+    app = HOME / "webread-runtime"
+    app.mkdir(mode=0o700, exist_ok=True)
+    entry = f"""import runpy
+from pathlib import Path
+status = Path({str(app / 'startup')!r})
+try:
+    application = runpy.run_path({str(ROOT / 'passenger_wsgi.py')!r})['application']
+    status.write_text('ready')
+except Exception as exc:
+    status.write_text(type(exc).__name__)
+    raise
+"""
+    write(app / "startup", b"waiting")
+    write(app / "passenger_wsgi.py", entry.encode(), 0o644)
+    route = (ROOT / "scripts/passenger.htaccess").read_text().replace("@ROOT@", str(app)).replace(
         "@PYTHON@", str(VENV / "bin/python"))
     if MOUNT.exists() and not (MOUNT / ".htaccess").exists():
         raise RuntimeError("Unexpected mount directory")
     MOUNT.mkdir(exist_ok=True)
-    (ROOT / "tmp").mkdir(exist_ok=True)
-    (ROOT / "tmp/restart.txt").touch()
+    (app / "tmp").mkdir(exist_ok=True)
+    (app / "tmp/restart.txt").touch()
     try:
         write(MOUNT / ".htaccess", route.encode(), 0o644)
         verify("/webread-wsgi")
@@ -142,6 +156,7 @@ def activate():
         verify()
     except BaseException:
         rollback()
+        print("WSGI startup", (app / "startup").read_text()[:40], flush=True)
         raise
     print("Python API live.", flush=True)
 
