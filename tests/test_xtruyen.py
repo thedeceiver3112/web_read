@@ -34,6 +34,29 @@ class XTruyenTests(unittest.TestCase):
 
     @patch.dict(os.environ, {'ONLINE_STORY_UPSTREAM_BASE': 'https://example.com'})
     @patch('online_story_xtruyen._request')
+    def test_xtruyen_chapter_upstream_errors_expose_safe_reason(self, request):
+        err = RuntimeError('upstream_unavailable')
+        err.status_code = 403
+        request.side_effect = err
+        res = proxy.handle_online_story_proxy('GET', '/api/online-story/chapter?story=book&chapter=diag-403&source=xtruyen', 'diag-test')
+        self.assertEqual(res.status, 422)
+        self.assertEqual(res.payload['code'], 'chapter_upstream_error')
+        self.assertEqual(res.payload['reason'], 'http_403')
+
+        request.side_effect = None
+        request.return_value = '<html><body>challenge</body></html>'
+        res2 = proxy.handle_online_story_proxy('GET', '/api/online-story/chapter?story=book&chapter=diag-slug&source=xtruyen', 'diag-test')
+        self.assertEqual(res2.status, 422)
+        self.assertEqual(res2.payload['reason'], 'missing_novel_slug')
+
+        request.side_effect = proxy.requests.ConnectionError('secret internal host')
+        res3 = proxy.handle_online_story_proxy('GET', '/api/online-story/chapter?story=book&chapter=diag-conn&source=xtruyen', 'diag-test')
+        self.assertEqual(res3.status, 422)
+        self.assertEqual(res3.payload['reason'], 'request_connectionerror')
+        self.assertNotIn('secret internal host', res3.body().decode('utf-8'))
+
+    @patch.dict(os.environ, {'ONLINE_STORY_UPSTREAM_BASE': 'https://example.com'})
+    @patch('online_story_xtruyen._request')
     def test_incomplete_chapter_links_to_original_without_caching_preview(self, request):
         request.return_value = '{"novelSlug":"book"}<div data-seo-preview="1">Partial text</div>'
         path = '/api/online-story/chapter?story=book&chapter=one&source=xtruyen'

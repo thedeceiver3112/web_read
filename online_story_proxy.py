@@ -19,6 +19,7 @@ from online_story_xtruyen import ChapterFormatError, fetch_xtruyen
 
 
 PROXY_PREFIX = "/api/online-story/"
+ONLINE_STORY_DIAG_VERSION = "20261230-1"
 ALLOWED_SOURCES = {"all", "s1", "s2", "hh3d", "truyenfull", "xtruyen"}
 ACTION_RULES = {
     "search": {"required": ("q",), "ttl": 5 * 60},
@@ -438,6 +439,23 @@ def _fetch_hh3d(action: str, params: dict[str, str], base_url: str) -> dict[str,
     }}
 
 
+def _xtruyen_chapter_error_reason(exc: BaseException) -> str:
+    reason = str(getattr(exc, "reason", "") or "")
+    if re.fullmatch(r"[a-z0-9_]{1,40}", reason):
+        return reason
+    status_code = getattr(exc, "status_code", 0)
+    if isinstance(status_code, int) and 100 <= status_code <= 599:
+        return f"http_{status_code}"
+    if isinstance(exc, UnicodeDecodeError):
+        return "unicode_decode_error"
+    if isinstance(exc, json.JSONDecodeError):
+        return "json_decode_error"
+    if isinstance(exc, requests.RequestException):
+        name = re.sub(r"[^a-z0-9]+", "_", type(exc).__name__.lower()).strip("_")
+        return f"request_{name[:32]}" if name else "request_error"
+    return "invalid_response"
+
+
 def _fetch_upstream(action: str, params: dict[str, str]) -> dict[str, Any]:
     base_url = os.environ.get("ONLINE_STORY_UPSTREAM_BASE", "").strip().rstrip("/")
     if not base_url:
@@ -505,13 +523,27 @@ def handle_online_story_proxy(method: str, raw_path: str, client_key: str = "") 
         })
     except requests.Timeout:
         return _json_response(504, {"success": False, "error": "Nguồn truyện phản hồi quá lâu."})
-    except (requests.RequestException, json.JSONDecodeError, UnicodeDecodeError):
+    except (requests.RequestException, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        if action == "chapter" and params.get("source") == "xtruyen":
+            return _json_response(422, {
+                "success": False,
+                "code": "chapter_upstream_error",
+                "reason": _xtruyen_chapter_error_reason(exc),
+                "error": "Nguồn truyện tạm thời không khả dụng.",
+            })
         return _json_response(502, {"success": False, "error": "Nguồn truyện tạm thời không khả dụng."})
     except RuntimeError as exc:
         if str(exc) == "proxy_not_configured":
             return _json_response(503, {"success": False, "error": "Nguồn truyện chưa được cấu hình trên máy chủ."})
         if getattr(exc, "status_code", 0) == 429:
             return _json_response(429, {"success": False, "error": "Nguồn truyện đang giới hạn truy cập."})
+        if action == "chapter" and params.get("source") == "xtruyen":
+            return _json_response(422, {
+                "success": False,
+                "code": "chapter_upstream_error",
+                "reason": _xtruyen_chapter_error_reason(exc),
+                "error": "Nguồn truyện tạm thời không khả dụng.",
+            })
         return _json_response(502, {"success": False, "error": "Nguồn truyện tạm thời không khả dụng."})
 
     _cache_put(cache_key, payload, ACTION_RULES[action]["ttl"])

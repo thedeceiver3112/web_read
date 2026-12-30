@@ -13,7 +13,7 @@ if PRIVATE_CONFIG.is_file():
 
 from document_processing import extract_pdf_payload
 from hybrid_sync import handle_api_request, status_line, body_limit, sync_config
-from online_story_proxy import handle_online_story_proxy, proxy_configured
+from online_story_proxy import ONLINE_STORY_DIAG_VERSION, handle_online_story_proxy, proxy_configured
 
 
 MAX_UPLOAD_SIZE = 200 * 1024 * 1024
@@ -141,6 +141,7 @@ def application(environ, start_response):
             "pdfExtraction": PDF_ENABLED,
             "hybridSync": sync_config()["enabled"],
             "onlineStoryProxy": proxy_configured(),
+            "onlineStoryDiag": ONLINE_STORY_DIAG_VERSION,
         })
 
     if request_method == "POST" and request_path == "/api/extract-pdf":

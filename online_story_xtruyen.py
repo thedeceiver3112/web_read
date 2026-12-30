@@ -56,7 +56,9 @@ def _request(path, data=None, query=None):
         for chunk in response.iter_content(65536):
             size += len(chunk)
             if size > MAX_BYTES:
-                raise _invalid()
+                error = _invalid()
+                error.reason = "response_too_large"
+                raise error
             chunks.append(chunk)
         return b"".join(chunks).decode("utf-8")
     finally:
@@ -300,8 +302,16 @@ def fetch_xtruyen(action, params):
         return _story(story_id, int(params.get("page") or "1"))
     chapter_id = _slug(params["chapter"])
     html = _request(f"/truyen/{story_id}/{chapter_id}/")
-    if _field(html, "novelSlug") != story_id or _field(html, "chapterSlug") not in ("", chapter_id):
-        raise _invalid()
+    novel_slug = _field(html, "novelSlug")
+    if novel_slug != story_id:
+        error = _invalid()
+        error.reason = "missing_novel_slug" if not novel_slug else "novel_slug_mismatch"
+        raise error
+    chapter_slug = _field(html, "chapterSlug")
+    if chapter_slug not in ("", chapter_id):
+        error = _invalid()
+        error.reason = "chapter_slug_mismatch"
+        raise error
     try:
         paragraphs = decode_chapter(html)
     except RuntimeError as exc:
