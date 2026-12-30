@@ -13,8 +13,12 @@ import requests
 
 BASE = "https://xtruyen.vn"
 MAX_BYTES = 5 * 1024 * 1024
-ALPHABET = "pNRzya673WkGnLJofwlDOEuhv4Q_CSiAxt0VgBH2d-PZsXMU8Ijbcre19qmF5KTY"
+ALPHABET = "FTplqPUj7eivdHz-BgZ02btfNo_6Q13wDEsaJLh54GMkIKuyRXxrmYV8O9WSCcAn"
 STANDARD_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+
+class ChapterFormatError(RuntimeError):
+    """The chapter exists, but the full text cannot be read."""
 
 
 def _invalid():
@@ -143,7 +147,7 @@ def _paragraphs(html):
 
 
 def _field(html, key):
-    match = re.search(r"\b" + re.escape(key) + r'\s*:\s*("(?:[^"\\]|\\.)*")', html)
+    match = re.search(r'(?:"' + re.escape(key) + r'"|\b' + re.escape(key) + r')\s*:\s*("[^"\\]*(?:\\.[^"\\]*)*")', html)
     return json.loads(match[1]) if match else ""
 
 
@@ -296,9 +300,12 @@ def fetch_xtruyen(action, params):
         return _story(story_id, int(params.get("page") or "1"))
     chapter_id = _slug(params["chapter"])
     html = _request(f"/truyen/{story_id}/{chapter_id}/")
-    if _field(html, "novelSlug") != story_id:
+    if _field(html, "novelSlug") != story_id or _field(html, "chapterSlug") not in ("", chapter_id):
         raise _invalid()
-    paragraphs = decode_chapter(html)
+    try:
+        paragraphs = decode_chapter(html)
+    except RuntimeError as exc:
+        raise ChapterFormatError("chapter_format_unsupported") from exc
     result = {"source": "xtruyen", "story_id": story_id, "chapter_id": chapter_id,
               "truyen_title": _field(html, "novelTitle") or story_id,
               "chapter_title": _field(html, "chapterTitle") or chapter_id,

@@ -15782,6 +15782,26 @@ body.boss-mode-active .online-chapter-next-button {
 }
 
 /* ---------------- Paste Full Story Modal ---------------- */
+.chapter-import-dialog {
+  box-sizing: border-box;
+  width: min(560px, 94vw);
+  max-height: 90dvh;
+  margin: auto;
+  border: 0;
+  padding: 24px;
+  border-radius: 18px;
+  color: #334155;
+  background: white;
+  font: 14px/1.5 system-ui, sans-serif;
+  box-shadow: 0 16px 52px #0f172a33;
+}
+.chapter-import-dialog::backdrop { background: #0f172a66; }
+.chapter-import-dialog a { color: #0369a1; font-weight: 600; }
+.chapter-import-dialog strong { color: #0f172a; font-size: 16px; }
+.chapter-import-dialog .paste-story-textarea { min-height: 100px; height: 25dvh; }
+.chapter-import-dialog .paste-story-footer-btns { justify-content: flex-end; }
+.chapter-import-dialog button:disabled { opacity: .5; }
+
 .paste-story-modal-overlay {
   z-index: 100200;
 }

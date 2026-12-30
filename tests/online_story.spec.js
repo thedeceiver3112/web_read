@@ -557,3 +557,17 @@ test('nguồn TruyenFull tải danh sách chương theo từng nhóm và giữ �
   expect(requestedChapters).toEqual(['51', '53']);
 });
 
+test('dán link chương xtruyen.vn thì tìm theo tên truyện ở nguồn xtruyen', async ({ page }) => {
+  let params;
+  await page.route('**/api/online-story/search?**', route => {
+    params = new URL(route.request().url()).searchParams;
+    return route.fulfill({ json: SEARCH_RESULT });
+  });
+  await page.goto('/index.html?portal=1');
+  await page.click('#online-story-toggle');
+  await page.fill('#online-story-query', 'https://xtruyen.vn/truyen/kinh-tung-luyen-tap-sinh/1-luyen-tap-sinh-ky-tuc-xa/');
+  await page.click('#online-story-search-button');
+  await expect(page.locator('.online-story-result')).toHaveCount(1);
+  expect(params.get('q')).toBe('kinh tung luyen tap sinh');
+  expect(params.get('source')).toBe('xtruyen');
+});

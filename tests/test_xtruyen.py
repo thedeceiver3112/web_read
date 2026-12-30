@@ -22,6 +22,27 @@ def story_html():
 
 
 class XTruyenTests(unittest.TestCase):
+    @patch('online_story_xtruyen._request')
+    def test_json_chapter_metadata(self, request):
+        metadata = 'window.chapterConfig={"novelSlug":"book","chapterTitle":"First","chapterSlug":"one"};'
+        request.return_value = metadata + chapter_html('<p>Full text</p>')
+        result = x.fetch_xtruyen('chapter', {'story': 'book', 'chapter': 'one'})
+        self.assertEqual(result['data']['chapter_title'], 'First')
+        self.assertEqual(result['data']['paragraphs'], ['Full text'])
+        with self.assertRaisesRegex(RuntimeError, 'invalid_upstream_response'):
+            x.fetch_xtruyen('chapter', {'story': 'book', 'chapter': 'two'})
+
+    @patch.dict(os.environ, {'ONLINE_STORY_UPSTREAM_BASE': 'https://example.com'})
+    @patch('online_story_xtruyen._request')
+    def test_incomplete_chapter_links_to_original_without_caching_preview(self, request):
+        request.return_value = '{"novelSlug":"book"}<div data-seo-preview="1">Partial text</div>'
+        path = '/api/online-story/chapter?story=book&chapter=one&source=xtruyen'
+        result = proxy.handle_online_story_proxy('GET', path, 'format-test')
+        self.assertEqual(result.status, 422)
+        self.assertEqual(result.payload['source_url'], 'https://xtruyen.vn/truyen/book/one/')
+        self.assertNotIn('data', result.payload)
+        self.assertNotIn(b'Partial text', result.body())
+
     def test_full_content_preserves_every_paragraph_and_inline_text(self):
         html = '<p>Đầu <em>chương</em> &amp; tiếp.</p>' + ''.join(f'<p>Đoạn {n}.</p>' for n in range(130)) + '<p>Cuối chương.</p>'
         result = x.decode_chapter(chapter_html(html))

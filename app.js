@@ -4965,6 +4965,12 @@ function setOnlineStoryStatus(message = '', type = '') {
   status.classList.toggle('error', type === 'error');
 }
 
+// Dán link xtruyen.vn (trang truyện hoặc trang chương) thì tìm theo tên truyện trong link.
+function parseXtruyenLink(value) {
+  const match = /^(?:https?:\/\/)?(?:www\.)?xtruyen\.vn\/truyen\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:[/?#]|$)/i.exec(value);
+  return match ? match[1].toLowerCase().replace(/-/g, ' ').slice(0, 100).trim() : '';
+}
+
 function getOnlineSourceLabel(source) {
   return source === 'xtruyen' ? 'Nguồn dự phòng' : source === 's1' || source === 'truyenfull' ? 'TruyenFull' : source === 's2' ? 'VivuTruyen' : 'Nguồn online';
 }
@@ -4999,6 +5005,14 @@ async function fetchOnlineStoryJson(path, params, options = {}) {
         cache: 'no-store'
       });
       if (!response.ok) {
+        if (response.status === 422 && path === 'chapter' && params.source === 'xtruyen') {
+          const detail = await response.json().catch(() => null);
+          if (detail?.code === 'chapter_format_unsupported') {
+            const error = new Error('Chưa thể tự nạp toàn bộ chương từ XTruyen.');
+            error.code = detail.code;
+            throw error;
+          }
+        }
         const error = new Error(
           response.status >= 500
             ? `Nguồn truyện đang lỗi (HTTP ${response.status}).`
@@ -5455,6 +5469,37 @@ async function loadOnlineStoryChapterAtPosition(story, position, options = {}) {
   return loadOnlineStoryChapter(targetStory, localIndex, { ...options, chapterPosition: safePosition });
 }
 
+function requestChapterText(story, chapter) {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'chapter-import-dialog';
+  dialog.setAttribute('aria-labelledby', 'chapter-import-title');
+  dialog.innerHTML = `
+    <form method="dialog" class="paste-story-form">
+      <strong id="chapter-import-title"></strong>
+      <span>Chưa thể tự nạp toàn bộ chương. Mở chương gốc rồi dán nội dung vào đây để đọc tiếp.</span>
+      <a target="_blank" rel="noopener noreferrer">Mở chương trên XTruyen ↗</a>
+      <textarea class="paste-story-textarea" aria-label="Nội dung chương" placeholder="Dán nội dung chương (Ctrl+V)" required></textarea>
+      <div class="paste-story-footer-btns">
+        <button class="online-story-secondary" value="cancel" formnovalidate>Hủy</button>
+        <button class="online-story-primary" value="read" disabled>Đọc chương này</button>
+      </div>
+    </form>`;
+  dialog.querySelector('strong').textContent = story.title + ' · ' + chapter.title;
+  dialog.querySelector('a').href = 'https://xtruyen.vn/truyen/' + encodeURIComponent(story.storyId) + '/' + encodeURIComponent(chapter.chapterId) + '/';
+  const input = dialog.querySelector('textarea');
+  const submit = dialog.querySelector('[value="read"]');
+  input.addEventListener('input', () => { submit.disabled = !input.value.trim(); });
+  dialog.addEventListener('keydown', event => event.stopPropagation());
+  document.body.appendChild(dialog);
+  return new Promise(resolve => {
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'read' ? input.value.split(/\r?\n/) : null);
+    }, { once: true });
+    dialog.showModal();
+  });
+}
+
 async function loadOnlineStoryChapter(story, chapterIndex, options = {}) {
   if (!story || !Array.isArray(story.chapters) || !story.chapters.length) return false;
   updateOnlineChapterNextButton(null, false);
@@ -5472,14 +5517,23 @@ async function loadOnlineStoryChapter(story, chapterIndex, options = {}) {
   }
 
   try {
-    const payload = await fetchOnlineStoryJson('chapter', {
-      story: story.storyId,
-      chapter: chapter.chapterId,
-      source: story.source
-    });
-    const paragraphs = Array.isArray(payload.data.paragraphs)
-      ? payload.data.paragraphs.filter(hasReadableChunkText)
-      : [];
+    let lines;
+    try {
+      const payload = await fetchOnlineStoryJson('chapter', {
+        story: story.storyId,
+        chapter: chapter.chapterId,
+        source: story.source
+      });
+      lines = payload.data.paragraphs;
+    } catch (error) {
+      if (error.code !== 'chapter_format_unsupported') throw error;
+      hidePortalUploadProgress();
+      hideLoading();
+      await updatePortalUploadUI();
+      lines = await requestChapterText(story, chapter);
+      if (!lines) return false;
+    }
+    const paragraphs = Array.isArray(lines) ? lines.filter(hasReadableChunkText) : [];
     const texts = paragraphs.flatMap(paragraph => splitTextIntoChunks(paragraph));
     if (!texts.length) throw new Error('Chương này không có nội dung văn bản để hiển thị.');
 
@@ -5543,6 +5597,7 @@ async function loadOnlineStoryChapter(story, chapterIndex, options = {}) {
     return true;
   } catch (error) {
     hidePortalUploadProgress();
+    await updatePortalUploadUI();
     const message = normalizeOnlineApiError(error);
     setOnlineStoryStatus(message, 'error');
     showReaderError('Không thể tải chương truyện', message, error, chapter.title || `Chương ${safeIndex + 1}`, null);
@@ -5956,8 +6011,10 @@ function initOnlineStoryPicker() {
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (onlineStoryPickerState.busy) return;
-    const query = document.getElementById('online-story-query')?.value.trim() || '';
-    const source = event.submitter?.dataset.onlineSource === 'xtruyen' ? 'xtruyen' : 'all';
+    const input = document.getElementById('online-story-query')?.value.trim() || '';
+    const linkQuery = parseXtruyenLink(input);
+    const query = linkQuery || input;
+    const source = linkQuery || event.submitter?.dataset.onlineSource === 'xtruyen' ? 'xtruyen' : 'all';
     const button = document.getElementById('online-story-search-button');
     if (query.length < 2) {
       setOnlineStoryStatus('Nhập ít nhất 2 ký tự để tìm truyện.', 'error');

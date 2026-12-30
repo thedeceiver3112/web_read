@@ -32,7 +32,7 @@ function transport(string $html): string
 {
     return strtr(base64_encode(gzcompress($html)),
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
-        'pNRzya673WkGnLJofwlDOEuhv4Q_CSiAxt0VgBH2d-PZsXMU8Ijbcre19qmF5KTY');
+        'FTplqPUj7eivdHz-BgZ02btfNo_6Q13wDEsaJLh54GMkIKuyRXxrmYV8O9WSCcAn');
 }
 function chapter_fixture(string $content): string
 {
@@ -168,13 +168,13 @@ foreach (['', '!!!!', 'A', transport('<p>okay</p>') . 'x', substr(transport('<p>
 }
 $extra = strtr(base64_encode(gzcompress('<p>Test</p>') . 'tail'),
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
-    'pNRzya673WkGnLJofwlDOEuhv4Q_CSiAxt0VgBH2d-PZsXMU8Ijbcre19qmF5KTY');
+    'FTplqPUj7eivdHz-BgZ02btfNo_6Q13wDEsaJLh54GMkIKuyRXxrmYV8O9WSCcAn');
 rejects(fn() => online_story_xtruyen_decode($extra));
 $compressed = gzcompress('<p>Checksum test</p>');
 $compressed[strlen($compressed) - 1] = chr(ord($compressed[strlen($compressed) - 1]) ^ 1);
 $corrupt = strtr(base64_encode($compressed),
     'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',
-    'pNRzya673WkGnLJofwlDOEuhv4Q_CSiAxt0VgBH2d-PZsXMU8Ijbcre19qmF5KTY');
+    'FTplqPUj7eivdHz-BgZ02btfNo_6Q13wDEsaJLh54GMkIKuyRXxrmYV8O9WSCcAn');
 rejects(fn() => online_story_xtruyen_decode($corrupt));
 rejects(fn() => online_story_xtruyen_decode(str_repeat('p', MAX_STORY_RESPONSE_BODY + 1)));
 rejects(fn() => online_story_xtruyen_decode(transport(str_repeat('x', MAX_STORY_RESPONSE_BODY + 1))));

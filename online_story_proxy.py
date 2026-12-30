@@ -15,7 +15,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import requests
 
-from online_story_xtruyen import fetch_xtruyen
+from online_story_xtruyen import ChapterFormatError, fetch_xtruyen
 
 
 PROXY_PREFIX = "/api/online-story/"
@@ -497,6 +497,12 @@ def handle_online_story_proxy(method: str, raw_path: str, client_key: str = "") 
 
     try:
         payload = _fetch_upstream(action, params)
+    except ChapterFormatError:
+        return _json_response(422, {
+            "success": False, "code": "chapter_format_unsupported",
+            "error": "Chưa thể tự nạp toàn bộ chương từ XTruyen.",
+            "source_url": f"https://xtruyen.vn/truyen/{params['story']}/{params['chapter']}/",
+        })
     except requests.Timeout:
         return _json_response(504, {"success": False, "error": "Nguồn truyện phản hồi quá lâu."})
     except (requests.RequestException, json.JSONDecodeError, UnicodeDecodeError):

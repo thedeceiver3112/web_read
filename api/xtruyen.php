@@ -273,15 +273,46 @@ function online_story_xtruyen_story_page(string $html, string $storyId, int $pag
         'chapter_count' => $groups[count($groups) - 1]['to']]];
 }
 
-/** Read a JSON string literal from a JS property, without evaluating JavaScript. */
+/** Read a JSON string literal from a JS property, without evaluating JavaScript or backtracking on large payloads. */
 function online_story_xtruyen_js_string(string $object, string $key): string
 {
-    $literal = '"(?:[^"\\\\\x00-\x1f]|\\\\.)*"';
-    if (!preg_match('~(?:\{|,)\s*(?:"' . preg_quote($key, '~') . '"|' . preg_quote($key, '~') . ')\s*:\s*(' . $literal . ')~s', $object, $m)) {
+    if (!preg_match('~(?:\{|,)\s*(?:"' . preg_quote($key, '~') . '"|' . preg_quote($key, '~') . ')\s*:\s*~s', $object, $m, PREG_OFFSET_CAPTURE)) {
         online_story_xtruyen_invalid();
     }
+    $start = $m[0][1] + strlen($m[0][0]);
+    $length = strlen($object);
+    if ($start >= $length || $object[$start] !== '"') {
+        online_story_xtruyen_invalid();
+    }
+    $escaped = false;
+    $end = -1;
+    for ($i = $start + 1; $i < $length; $i++) {
+        $byte = ord($object[$i]);
+        if ($escaped) {
+            if ($byte < 0x20) {
+                online_story_xtruyen_invalid();
+            }
+            $escaped = false;
+            continue;
+        }
+        if ($object[$i] === '\\') {
+            $escaped = true;
+            continue;
+        }
+        if ($object[$i] === '"') {
+            $end = $i;
+            break;
+        }
+        if ($byte < 0x20) {
+            online_story_xtruyen_invalid();
+        }
+    }
+    if ($end === -1) {
+        online_story_xtruyen_invalid();
+    }
+    $literal = substr($object, $start, $end - $start + 1);
     try {
-        $value = json_decode($m[1], true, 8, JSON_THROW_ON_ERROR);
+        $value = json_decode($literal, true, 8, JSON_THROW_ON_ERROR);
     } catch (JsonException $e) {
         online_story_xtruyen_invalid();
     }
@@ -415,7 +446,7 @@ function online_story_xtruyen_decode(string $encoded): string
         || !preg_match('/\A[A-Za-z0-9_-]+={0,2}\z/D', $encoded) || strlen($encoded) % 4 === 1) {
         online_story_xtruyen_invalid();
     }
-    $standard = strtr($encoded, 'pNRzya673WkGnLJofwlDOEuhv4Q_CSiAxt0VgBH2d-PZsXMU8Ijbcre19qmF5KTY',
+    $standard = strtr($encoded, 'FTplqPUj7eivdHz-BgZ02btfNo_6Q13wDEsaJLh54GMkIKuyRXxrmYV8O9WSCcAn',
         'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/');
     $binary = base64_decode($standard, true);
     if ($binary === false || rtrim(base64_encode($binary), '=') !== rtrim($standard, '=')) {
